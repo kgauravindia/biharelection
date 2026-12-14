@@ -46,21 +46,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $end_date = sanitize($_POST['end_date'] ?? date('Y-m-d', strtotime('+30 days')));
 
     // Handle banner file upload
-    if (isset($_FILES['banner_file']) && $_FILES['banner_file']['error'] === UPLOAD_ERR_OK) {
-        $upload_dir = __DIR__ . '/../uploads/ads/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
-        $ext = strtolower(pathinfo($_FILES['banner_file']['name'], PATHINFO_EXTENSION));
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
-            $new_filename = 'ad_' . time() . '_' . rand(1000, 9999) . '.' . $ext;
+    if (isset($_FILES['banner_file']) && ($_FILES['banner_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $uploadCheck = validateUploadedFile($_FILES['banner_file'], ['jpg', 'jpeg', 'png', 'gif', 'webp'], 5 * 1024 * 1024);
+        if (!$uploadCheck['valid']) {
+            $error = $uploadCheck['error'];
+        } else {
+            $upload_dir = __DIR__ . '/../uploads/ads/';
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
+            $new_filename = 'ad_' . time() . '_' . rand(1000, 9999) . '.' . $uploadCheck['ext'];
             if (move_uploaded_file($_FILES['banner_file']['tmp_name'], $upload_dir . $new_filename)) {
                 $banner_url = 'uploads/ads/' . $new_filename;
+            } else {
+                $error = "Failed to save uploaded banner image.";
             }
         }
     }
 
-    if (empty($client_name) || empty($contact_phone)) {
+    if (!empty($error)) {
+        // Upload validation failed; preserve $error
+    } elseif (empty($client_name) || empty($contact_phone)) {
         $error = "Client Name and Contact Phone are required.";
     } elseif ($conn) {
         if ($id > 0) {
@@ -212,7 +218,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Upload Banner Image</label>
-                                <input type="file" name="banner_file" class="form-control form-control-sm" accept="image/*">
+                                <input type="file" name="banner_file" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.gif,.webp">
+                                <div class="form-text small text-muted">Allowed: JPG, PNG, GIF, WEBP (Max 5MB)</div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Or Creative URL</label>

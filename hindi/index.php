@@ -36,7 +36,7 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
     <!-- Hero Section with Bootstrap 5.3 Responsive Grid -->
-    <section class="hero-section py-4 py-lg-5">
+    <section class="hero-section py-4 py-lg-5" style="position: relative; z-index: 50; overflow: visible !important;">
         <div class="container text-center py-2 py-lg-3">
             <div class="hero-badge mb-3">
                 <i class="bi bi-shield-check"></i> स्वतंत्र गैर-सरकारी चुनावी डेटा एवं विश्लेषण मंच
@@ -50,13 +50,13 @@ require_once __DIR__ . '/includes/header.php';
             </p>
 
             <!-- Search Hub Widget with Dynamic Suggestions Dropdown -->
-            <div class="search-widget mx-auto" style="max-width: 680px;">
+            <div class="search-widget mx-auto" style="max-width: 680px; position: relative; z-index: 1050;">
                 <div class="search-input-group">
                     <input 
                         type="text" 
                         id="globalSearchInput" 
                         class="search-input" 
-                        placeholder="विधायक, सांसद, मुखिया, सरपंच, जिला या विधानसभा खोजें..."
+                        placeholder="एमएलसी, विधायक, सांसद, मुखिया, सरपंच, वार्ड, पंच, जिला परिषद, समिति, गांव, पंचायत, प्रखंड खोजें..."
                         autocomplete="off"
                         aria-label="बिहार के जनप्रतिनिधियों और प्रशासनिक इकाइयों को खोजें"
                     >
@@ -74,7 +74,7 @@ require_once __DIR__ . '/includes/header.php';
                 <span class="small text-white-50 me-1 fw-semibold"><i class="bi bi-fire text-warning"></i> प्रमुख लिंक:</span>
                 <a href="<?php echo getDistrictUrl('patna'); ?>" class="pill-link fw-bold text-warning">👑 पटना हब</a>
                 <a href="<?php echo getVillageUrl(); ?>" class="pill-link fw-bold text-info">🏘️ 44,874 गांव</a>
-                <a href="<?php echo getTownUrl(); ?>" class="pill-link fw-bold text-primary">🏙️ 198 शहर व स्लम</a>
+                <a href="<?php echo getTownUrl(); ?>" class="pill-link fw-bold text-primary">🏙️ 199 शहर व स्लम</a>
                 <a href="<?php echo getCasteSurveyUrl(); ?>" class="pill-link fw-bold text-warning">📋 2022 जाति गणना</a>
                 <a href="<?php echo getBiharActsUrl(); ?>" class="pill-link fw-bold text-success">⚖️ बिहार अधिनियम (1937–2026)</a>
                 <a href="<?php echo hindi_base_url('mla'); ?>" class="pill-link">🗳️ 243 विधायक</a>

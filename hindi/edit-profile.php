@@ -64,8 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     ];
 
     // Handle Photo Upload
-    if (!empty($_FILES['profile_image_file']['tmp_name'])) {
-        $uploaded = uploadUserProfilePhoto($_FILES['profile_image_file'], $user['id']);
+    $uploadError = null;
+    if (isset($_FILES['profile_image_file']) && ($_FILES['profile_image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $uploaded = uploadUserProfilePhoto($_FILES['profile_image_file'], $user['id'], $uploadError);
         if ($uploaded) {
             $postData['profile_image'] = $uploaded;
             $postData['profile_photo'] = $uploaded;
@@ -73,7 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
-    if (updateUserProfile($user['id'], $postData)) {
+    if ($uploadError !== null) {
+        $msg = $uploadError;
+        $msgType = 'danger';
+    } elseif (updateUserProfile($user['id'], $postData)) {
         $msg = "Your profile has been updated successfully!";
         $msgType = 'success';
         
@@ -166,8 +170,8 @@ require_once __DIR__ . '/includes/header.php';
 
                         <div class="col-md-6">
                             <label class="form-label fw-bold small text-secondary">Profile Photo / Avatar</label>
-                            <input type="file" name="profile_image_file" class="form-control rounded-3" accept="image/*">
-                            <div class="form-text small text-muted">JPG, PNG, or WEBP. Max 5MB.</div>
+                            <input type="file" name="profile_image_file" class="form-control rounded-3" accept=".jpg,.jpeg,.png,.webp,.gif">
+                            <div class="form-text small text-muted">JPG, PNG, WEBP, or GIF. Max 5MB.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold small text-secondary">Gender / लिंग</label>

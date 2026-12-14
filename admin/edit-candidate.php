@@ -85,21 +85,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $social_json = json_encode($social_links);
 
     // Handle photo file upload if provided
-    if (isset($_FILES['photo_file']) && $_FILES['photo_file']['error'] === UPLOAD_ERR_OK) {
-        $upload_dir = __DIR__ . '/../uploads/candidates/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
-        $ext = strtolower(pathinfo($_FILES['photo_file']['name'], PATHINFO_EXTENSION));
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
-            $new_filename = 'cand_' . time() . '_' . rand(1000, 9999) . '.' . $ext;
+    if (isset($_FILES['photo_file']) && ($_FILES['photo_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $uploadCheck = validateUploadedFile($_FILES['photo_file'], ['jpg', 'jpeg', 'png', 'webp'], 5 * 1024 * 1024);
+        if (!$uploadCheck['valid']) {
+            $error = $uploadCheck['error'];
+        } else {
+            $upload_dir = __DIR__ . '/../uploads/candidates/';
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
+            $new_filename = 'cand_' . time() . '_' . rand(1000, 9999) . '.' . $uploadCheck['ext'];
             if (move_uploaded_file($_FILES['photo_file']['tmp_name'], $upload_dir . $new_filename)) {
                 $photo = 'uploads/candidates/' . $new_filename;
+            } else {
+                $error = "Failed to save uploaded candidate photo.";
             }
         }
     }
 
-    if (empty($name) || empty($constituency)) {
+    if (!empty($error)) {
+        // Upload validation failed; preserve $error
+    } elseif (empty($name) || empty($constituency)) {
         $error = "Candidate name and constituency are required.";
     } elseif ($conn) {
         if ($id > 0) {
@@ -315,7 +321,8 @@ $constituencies = DataProvider::getConstituencies();
 
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Upload New Photo</label>
-                                <input type="file" name="photo_file" class="form-control form-control-sm" accept="image/*">
+                                <input type="file" name="photo_file" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp">
+                                <div class="form-text small text-muted">Allowed: JPG, PNG, WEBP (Max 5MB)</div>
                             </div>
                             <div class="mb-2">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Or Image URL</label>

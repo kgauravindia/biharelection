@@ -570,27 +570,49 @@ function updateUserProfile($userId, array $data) {
 /**
  * Upload User Profile Avatar
  */
-function uploadUserProfilePhoto($file, $userId) {
-    if (empty($file) || empty($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) {
+function uploadUserProfilePhoto($file, $userId, &$errorMsg = null) {
+    $errorMsg = null;
+    if (empty($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
     }
 
-    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    $fileInfo = finfo_open(FILEINFO_MIME_TYPE);
-    $mime = finfo_file($fileInfo, $file['tmp_name']);
-    finfo_close($fileInfo);
+    $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+    $maxSize = 5 * 1024 * 1024; // 5MB
 
-    if (!in_array($mime, $allowedMimes)) {
-        return null;
+    if (function_exists('validateUploadedFile')) {
+        $check = validateUploadedFile($file, $allowedExts, $maxSize);
+        if (!$check['valid']) {
+            $errorMsg = $check['error'];
+            return null;
+        }
+        $ext = ($check['ext'] === 'jpeg') ? 'jpg' : $check['ext'];
+    } else {
+        if ($file['error'] !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+            $errorMsg = 'Profile photo upload failed.';
+            return null;
+        }
+        if (($file['size'] ?? 0) <= 0 || ($file['size'] ?? 0) > $maxSize) {
+            $errorMsg = 'Profile photo must be under 5 MB.';
+            return null;
+        }
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $fileInfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = finfo_file($fileInfo, $file['tmp_name']);
+        finfo_close($fileInfo);
+
+        if (!in_array($mime, $allowedMimes)) {
+            $errorMsg = 'Only JPG, PNG, WEBP, or GIF images are allowed.';
+            return null;
+        }
+
+        $ext = match($mime) {
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+            'image/gif'  => 'gif',
+            default      => 'jpg'
+        };
     }
-
-    $ext = match($mime) {
-        'image/jpeg' => 'jpg',
-        'image/png'  => 'png',
-        'image/webp' => 'webp',
-        'image/gif'  => 'gif',
-        default      => 'jpg'
-    };
 
     $uploadDir = __DIR__ . '/../uploads/profiles/';
     if (!is_dir($uploadDir)) {
@@ -604,6 +626,7 @@ function uploadUserProfilePhoto($file, $userId) {
         return 'uploads/profiles/' . $fileName;
     }
 
+    $errorMsg = 'Could not save uploaded profile photo.';
     return null;
 }
 

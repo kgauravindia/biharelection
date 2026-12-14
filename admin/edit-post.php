@@ -1141,6 +1141,21 @@ function applyMediaSelection() {
     if (modal) modal.hide();
 }
 
+function validateClientImageFile(file) {
+    const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+    const allowedMimes = ['image/jpeg', 'image/pjpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+    const maxBytes = 15 * 1024 * 1024; // 15MB
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+    if (!allowedExts.includes(ext) || (file.type && !allowedMimes.includes(file.type.toLowerCase()))) {
+        return 'Invalid file type "' + file.name + '". Only JPG, PNG, WEBP, GIF, and SVG images are allowed.';
+    }
+    if (file.size <= 0 || file.size > maxBytes) {
+        return 'File "' + file.name + '" exceeds the maximum allowed size of 15MB.';
+    }
+    return null;
+}
+
 function handleFileInputChange(files) {
     if (!files || files.length === 0) return;
 
@@ -1148,7 +1163,21 @@ function handleFileInputChange(files) {
     const progressBar = document.getElementById('uploadProgressBar');
     const statusText = document.getElementById('uploadStatusText');
 
+    for (let i = 0; i < files.length; i++) {
+        const err = validateClientImageFile(files[i]);
+        if (err) {
+            progressBox.classList.remove('d-none');
+            progressBar.style.width = '100%';
+            progressBar.classList.remove('bg-primary');
+            progressBar.classList.add('bg-danger');
+            statusText.innerText = err;
+            return;
+        }
+    }
+
     progressBox.classList.remove('d-none');
+    progressBar.classList.remove('bg-danger');
+    progressBar.classList.add('bg-primary');
     progressBar.style.width = '30%';
     statusText.innerText = 'Uploading ' + files.length + ' image(s)...';
 
@@ -1191,6 +1220,11 @@ function handleFileInputChange(files) {
 }
 
 function uploadImageToServer(file, callback) {
+    const err = validateClientImageFile(file);
+    if (err) {
+        alert(err);
+        return;
+    }
     const formData = new FormData();
     formData.append('action', 'upload');
     formData.append('file', file);

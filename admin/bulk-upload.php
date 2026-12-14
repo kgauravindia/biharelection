@@ -164,16 +164,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $entity = sanitize($_POST['entity'] ?? 'mukhiyas');
     $mode = sanitize($_POST['mode'] ?? 'upsert'); // 'upsert' or 'insert'
 
-    if (!isset($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
-        $error = "Please choose a valid CSV or Excel (.xlsx) file to upload.";
+    if (!isset($_FILES['csv_file'])) {
+        $error = "Please choose a valid CSV, TXT, or Excel (.xlsx) file to upload.";
     } else {
-        $fileTmp = $_FILES['csv_file']['tmp_name'];
-        $fileName = $_FILES['csv_file']['name'];
-        $fileExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-
-        if (!in_array($fileExt, ['csv', 'txt', 'xlsx'])) {
-            $error = "Only .csv and .xlsx files are supported. Please upload a standard CSV or Excel file.";
+        $uploadCheck = validateUploadedFile($_FILES['csv_file'], ['csv', 'txt', 'xlsx'], 20 * 1024 * 1024);
+        if (!$uploadCheck['valid']) {
+            $error = $uploadCheck['error'];
         } else {
+            $fileTmp = $_FILES['csv_file']['tmp_name'];
+            $fileName = $_FILES['csv_file']['name'];
+            $fileExt = $uploadCheck['ext'];
             $rawRows = parseSpreadsheetRows($fileTmp, $fileExt);
             if ($rawRows === false || empty($rawRows)) {
                 $error = "The uploaded file appears to be empty or could not be read.";
@@ -739,12 +739,12 @@ $selected_tab = isset($_GET['type']) ? sanitize($_GET['type']) : 'mukhiyas';
 
                     <!-- File Dropzone -->
                     <div class="upload-dropzone mb-4" id="dropzoneEl" onclick="document.getElementById('fileInput').click()">
-                        <input type="file" name="csv_file" id="fileInput" class="d-none" accept=".csv, .txt" required onchange="handleFileSelected(this)">
+                        <input type="file" name="csv_file" id="fileInput" class="d-none" accept=".csv, .txt, .xlsx" required onchange="handleFileSelected(this)">
                         <div class="text-danger fs-1 mb-2">
                             <i class="fas fa-cloud-arrow-up"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-1" id="dropzoneText">Click or Drag & Drop CSV File Here</h5>
-                        <p class="small text-muted mb-0">Supported file formats: <strong>.CSV</strong> (Comma Separated Values) with UTF-8 encoding.</p>
+                        <h5 class="fw-bold text-dark mb-1" id="dropzoneText">Click or Drag & Drop CSV / Excel File Here</h5>
+                        <p class="small text-muted mb-0">Supported file formats: <strong>.CSV, .TXT, .XLSX</strong> (Max 20MB) with UTF-8 encoding.</p>
                         <div id="fileInfoBadge" class="mt-2 d-none">
                             <span class="badge bg-success text-white py-2 px-3 rounded-pill fs-7">
                                 <i class="fas fa-file-csv me-1"></i> <span id="fileNameDisplay">file.csv</span>
@@ -774,9 +774,26 @@ function handleFileSelected(input) {
     const dropText = document.getElementById('dropzoneText');
     const badge = document.getElementById('fileInfoBadge');
     const nameDisplay = document.getElementById('fileNameDisplay');
-    
+    const maxBytes = 20 * 1024 * 1024; // 20MB
+    const allowedExts = ['csv', 'txt', 'xlsx'];
+
     if (input.files && input.files[0]) {
         const file = input.files[0];
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!allowedExts.includes(ext)) {
+            alert('Invalid file type ".' + ext + '". Only .CSV, .TXT, and .XLSX files are allowed.');
+            input.value = '';
+            badge.classList.add('d-none');
+            dropText.textContent = "Click or Drag & Drop CSV / Excel File Here";
+            return;
+        }
+        if (file.size <= 0 || file.size > maxBytes) {
+            alert('File size must be between 1 byte and 20 MB.');
+            input.value = '';
+            badge.classList.add('d-none');
+            dropText.textContent = "Click or Drag & Drop CSV / Excel File Here";
+            return;
+        }
         nameDisplay.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
         badge.classList.remove('d-none');
         dropText.textContent = "File Selected - Click to change";

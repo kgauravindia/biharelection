@@ -55,27 +55,15 @@ if ($action === 'upload') {
     }
 
     $allowed_exts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
-    $allowed_mimes = [
-        'image/jpeg', 'image/pjpeg', 'image/png', 'image/webp',
-        'image/gif', 'image/svg+xml'
-    ];
+    $max_size_bytes = 15 * 1024 * 1024; // 15MB max
 
     foreach ($files_to_process as $file) {
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            $errors[] = "Upload error code: " . $file['error'];
+        $validation = validateUploadedFile($file, $allowed_exts, $max_size_bytes);
+        if (!$validation['valid']) {
+            $errors[] = $validation['error'];
             continue;
         }
-
-        if ($file['size'] > 15 * 1024 * 1024) { // 15MB max
-            $errors[] = "File '{$file['name']}' exceeds the maximum allowed size of 15MB.";
-            continue;
-        }
-
-        $raw_ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        if (!in_array($raw_ext, $allowed_exts)) {
-            $errors[] = "File extension '{$raw_ext}' is not allowed. Supported formats: JPG, PNG, WEBP, GIF, SVG.";
-            continue;
-        }
+        $raw_ext = $validation['ext'];
 
         // Clean sanitized name
         $orig_name = pathinfo($file['name'], PATHINFO_FILENAME);

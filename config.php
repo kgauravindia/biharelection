@@ -128,6 +128,11 @@ if (file_exists(__DIR__ . '/includes/acts_data.php')) {
     require_once __DIR__ . '/includes/acts_data.php';
 }
 
+// Load Upload Validation Helper
+if (file_exists(__DIR__ . '/includes/upload_helper.php')) {
+    require_once __DIR__ . '/includes/upload_helper.php';
+}
+
 class Database {
     private static $pdo = null;
     private static $connectionAttempted = false;
