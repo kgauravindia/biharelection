@@ -10,11 +10,225 @@ if (!in_array($houseFilter, ['all', 'loksabha', 'lok-sabha', 'rajyasabha', 'rajy
     $houseFilter = 'all';
 }
 
-$pageTitle = "Bihar MPs Directory: 40 Lok Sabha & 15 Rajya Sabha Members of Parliament";
-$pageDescription = "Official directory of Bihar Members of Parliament (MPs) across 40 Lok Sabha parliamentary constituencies and 15 Rajya Sabha seats with party affiliation, margin, and contacts.";
-$pageCanonical = SITE_URL . "/mp";
+$slugParam = trim((string)($_GET['slug'] ?? ''));
+$selectedMp = null;
+$selectedHouse = '';
+if ($slugParam !== '') {
+    $normSlug = strtolower($slugParam);
+    if (in_array($houseFilter, ['all', 'loksabha', 'lok-sabha'], true)) {
+        foreach ($loksabhaMps as $cand) {
+            $cSlug = strtolower((string)($cand['slug'] ?? slugify($cand['pc_name'] ?? '')));
+            $nSlug = strtolower(slugify($cand['mp_name'] ?? ''));
+            if ($cSlug === $normSlug || $nSlug === $normSlug) {
+                $selectedMp = $cand;
+                $selectedHouse = 'loksabha';
+                break;
+            }
+        }
+    }
+    if (!$selectedMp && in_array($houseFilter, ['all', 'rajyasabha', 'rajya-sabha'], true)) {
+        foreach ($rajyaSabhaMps as $cand) {
+            $cSlug = strtolower((string)($cand['slug'] ?? slugify($cand['mp_name'] ?? '')));
+            if ($cSlug === $normSlug) {
+                $selectedMp = $cand;
+                $selectedHouse = 'rajyasabha';
+                break;
+            }
+        }
+    }
+}
+
+if ($selectedMp) {
+    $selName = (string)($selectedMp['mp_name'] ?? $selectedMp['name'] ?? 'Member of Parliament');
+    $selParty = (string)($selectedMp['party'] ?? '');
+    if ($selectedHouse === 'loksabha') {
+        $selPc = (string)($selectedMp['pc_name'] ?? $selectedMp['constituency'] ?? '');
+        $pageTitle = "{$selName} ({$selParty}) — MP {$selPc} Lok Sabha Profile | Bihar Election";
+        $pageDescription = "Official parliamentary profile of {$selName} ({$selParty}), Member of Parliament from {$selPc} (PC {$selectedMp['pc_no']}), Bihar in the 18th Lok Sabha.";
+        $pageCanonical = SITE_URL . "/lok-sabha/" . ($selectedMp['slug'] ?? slugify($selPc));
+    } else {
+        $pageTitle = "{$selName} ({$selParty}) — Rajya Sabha MP Profile (Bihar) | Bihar Election";
+        $pageDescription = "Official parliamentary profile of {$selName} ({$selParty}), Member of Parliament in Rajya Sabha representing Bihar.";
+        $pageCanonical = SITE_URL . "/rajya-sabha/" . ($selectedMp['slug'] ?? slugify($selName));
+    }
+} else {
+    $pageTitle = "Bihar MPs Directory: 40 Lok Sabha & 16 Rajya Sabha Members of Parliament";
+    $pageDescription = "Official directory of Bihar Members of Parliament (MPs) across 40 Lok Sabha parliamentary constituencies and 16 Rajya Sabha seats with party affiliation, margin, and contacts.";
+    $pageCanonical = SITE_URL . "/mp";
+}
 
 require_once __DIR__ . '/header.php';
+?>
+
+<?php if ($selectedMp):
+    $selName = (string)($selectedMp['mp_name'] ?? $selectedMp['name'] ?? '');
+    $selParty = (string)($selectedMp['party'] ?? '');
+    $selPartyClass = strtolower(preg_replace('/[^a-z0-9]/i', '', $selParty));
+    $selPhone = (string)($selectedMp['mobile'] ?? $selectedMp['phone'] ?? '');
+    $selEmail = (string)($selectedMp['email'] ?? '');
+    $selSansadUrl = (string)($selectedMp['sansad_url'] ?? '');
+    $selImage = (string)($selectedMp['image_url'] ?? '');
+    $selQual = (string)($selectedMp['qualification'] ?? '');
+    $selProf = (string)($selectedMp['profession'] ?? '');
+    $selAge = (string)($selectedMp['age'] ?? '');
+    $selDob = (string)($selectedMp['dob'] ?? '');
+    $selTerms = (string)($selectedMp['terms'] ?? $selectedMp['tenure'] ?? '');
+    $selDelhiAddr = (string)($selectedMp['delhi_address'] ?? '');
+    $selPermAddr = (string)($selectedMp['permanent_address'] ?? '');
+    $selPcNo = (string)($selectedMp['pc_no'] ?? '');
+    $selPcName = (string)($selectedMp['pc_name'] ?? $selectedMp['constituency'] ?? '');
+    $selDistrict = (string)($selectedMp['district'] ?? '');
+    $selMargin = (int)($selectedMp['margin'] ?? 0);
+    $selTenure = (string)($selectedMp['tenure'] ?? '');
+?>
+<section class="hero-section py-4 py-lg-5">
+    <div class="container text-start">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb bg-white bg-opacity-10 px-3 py-2 rounded-pill mb-0 small border border-white border-opacity-10 d-inline-flex">
+                <li class="breadcrumb-item"><a href="<?php echo SITE_URL; ?>/" class="text-white-50 text-decoration-none">Home</a></li>
+                <li class="breadcrumb-item"><a href="<?php echo SITE_URL; ?>/mp" class="text-white-50 text-decoration-none">Bihar MPs (56)</a></li>
+                <li class="breadcrumb-item active text-warning fw-bold" aria-current="page"><?php echo htmlspecialchars($selName); ?></li>
+            </ol>
+        </nav>
+
+        <div class="row g-4 align-items-center">
+            <div class="col-auto">
+                <?php if ($selImage !== ''): ?>
+                    <img src="<?php echo htmlspecialchars($selImage); ?>" alt="<?php echo htmlspecialchars($selName); ?>" class="rounded-4 border border-3 border-warning shadow-lg bg-white" style="width: 120px; height: 140px; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="rounded-4 border border-3 border-warning shadow-lg bg-white text-navy fw-extrabold align-items-center justify-content-center fs-1" style="width: 120px; height: 140px; display: none;">
+                        <?php echo htmlspecialchars(strtoupper(substr(preg_replace('/^(Dr\.|Prof\.|Shri|Smt\.)\s+/i', '', $selName), 0, 1))); ?>
+                    </div>
+                <?php else: ?>
+                    <div class="rounded-4 border border-3 border-warning shadow-lg bg-white text-navy fw-extrabold d-flex align-items-center justify-content-center fs-1" style="width: 120px; height: 140px;">
+                        <?php echo htmlspecialchars(strtoupper(substr(preg_replace('/^(Dr\.|Prof\.|Shri|Smt\.)\s+/i', '', $selName), 0, 1))); ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <div class="col">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-warning text-dark fw-bold px-3 py-1.5 rounded-pill">
+                        <?php echo $selectedHouse === 'loksabha' ? '🏛️ 18th Lok Sabha MP (PC ' . htmlspecialchars($selPcNo) . ')' : '👑 Rajya Sabha MP (Bihar)'; ?>
+                    </span>
+                    <span class="badge-party <?php echo $selPartyClass; ?>"><?php echo htmlspecialchars($selParty); ?></span>
+                </div>
+                <h1 class="display-6 fw-extrabold text-white mb-1"><?php echo htmlspecialchars($selName); ?></h1>
+                <p class="lead text-white-50 mb-3">
+                    <?php if ($selectedHouse === 'loksabha'): ?>
+                        Member of Parliament, <strong><?php echo htmlspecialchars($selPcName); ?></strong> Parliamentary Constituency<?php echo $selDistrict ? ' (HQ: ' . htmlspecialchars($selDistrict) . ')' : ''; ?>
+                    <?php else: ?>
+                        Member of Parliament, Council of States (Rajya Sabha) representing <strong>Bihar</strong><?php echo $selTenure ? ' &bull; Term: ' . htmlspecialchars($selTenure) : ''; ?>
+                    <?php endif; ?>
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <?php if ($selSansadUrl !== ''): ?>
+                        <a href="<?php echo htmlspecialchars($selSansadUrl); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-bold px-4 py-2 text-dark shadow-sm rounded-pill">
+                            <i class="bi bi-box-arrow-up-right me-1"></i> Official Sansad.in Profile
+                        </a>
+                    <?php endif; ?>
+                    <a href="<?php echo SITE_URL; ?>/mp" class="btn btn-outline-light fw-semibold px-4 py-2 rounded-pill">
+                        <i class="bi bi-arrow-left me-1"></i> All 56 Bihar MPs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<main class="container my-4 my-lg-5">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+                <div class="card-header bg-white py-3 px-4 border-bottom">
+                    <h5 class="fw-bold text-navy mb-0"><i class="bi bi-person-vcard text-primary me-2"></i> Parliamentary &amp; Personal Profile</h5>
+                </div>
+                <div class="card-body p-4">
+                    <dl class="row mb-0 g-2">
+                        <dt class="col-sm-5 text-muted small text-uppercase">House</dt>
+                        <dd class="col-sm-7 fw-semibold text-dark"><?php echo $selectedHouse === 'loksabha' ? 'Lok Sabha (18th)' : 'Rajya Sabha (Council of States)'; ?></dd>
+
+                        <?php if ($selectedHouse === 'loksabha'): ?>
+                            <dt class="col-sm-5 text-muted small text-uppercase">Constituency</dt>
+                            <dd class="col-sm-7 fw-bold text-navy">PC <?php echo htmlspecialchars($selPcNo); ?> — <?php echo htmlspecialchars($selPcName); ?></dd>
+                            <?php if ($selMargin > 0): ?>
+                                <dt class="col-sm-5 text-muted small text-uppercase">Victory Margin</dt>
+                                <dd class="col-sm-7 fw-bold text-success">+<?php echo number_format($selMargin); ?> votes</dd>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <dt class="col-sm-5 text-muted small text-uppercase">Current Term</dt>
+                            <dd class="col-sm-7 fw-bold text-navy"><?php echo htmlspecialchars($selTenure ?: 'Sitting Member'); ?></dd>
+                        <?php endif; ?>
+
+                        <?php if ($selTerms !== ''): ?>
+                            <dt class="col-sm-5 text-muted small text-uppercase">Parliamentary Terms</dt>
+                            <dd class="col-sm-7 text-dark"><?php echo htmlspecialchars($selTerms); ?></dd>
+                        <?php endif; ?>
+                        <?php if ($selQual !== ''): ?>
+                            <dt class="col-sm-5 text-muted small text-uppercase">Education</dt>
+                            <dd class="col-sm-7 text-dark"><?php echo htmlspecialchars($selQual); ?></dd>
+                        <?php endif; ?>
+                        <?php if ($selProf !== ''): ?>
+                            <dt class="col-sm-5 text-muted small text-uppercase">Profession</dt>
+                            <dd class="col-sm-7 text-dark"><?php echo htmlspecialchars($selProf); ?></dd>
+                        <?php endif; ?>
+                        <?php if ($selAge !== ''): ?>
+                            <dt class="col-sm-5 text-muted small text-uppercase">Age / DOB</dt>
+                            <dd class="col-sm-7 text-dark"><?php echo htmlspecialchars($selAge); ?> Years<?php echo $selDob ? ' (' . htmlspecialchars($selDob) . ')' : ''; ?></dd>
+                        <?php endif; ?>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+                <div class="card-header bg-white py-3 px-4 border-bottom">
+                    <h5 class="fw-bold text-navy mb-0"><i class="bi bi-geo-alt text-danger me-2"></i> Contact &amp; Official Addresses</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <div class="text-muted small text-uppercase fw-bold mb-1">Contact Number</div>
+                        <?php if ($selPhone !== ''): ?>
+                            <?php echo renderMaskedPhoneButton($selPhone, $selName); ?>
+                        <?php else: ?>
+                            <span class="text-muted small">Available via Parliamentary Secretariat</span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($selEmail !== ''): ?>
+                        <div class="mb-3">
+                            <div class="text-muted small text-uppercase fw-bold mb-1">Official Email</div>
+                            <a href="mailto:<?php echo htmlspecialchars($selEmail); ?>" class="text-primary fw-semibold text-decoration-none">
+                                <i class="bi bi-envelope me-1"></i><?php echo htmlspecialchars($selEmail); ?>
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($selDelhiAddr !== ''): ?>
+                        <div class="mb-3">
+                            <div class="text-muted small text-uppercase fw-bold mb-1">New Delhi Residence</div>
+                            <div class="small text-dark"><?php echo htmlspecialchars($selDelhiAddr); ?></div>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($selPermAddr !== ''): ?>
+                        <div class="mb-3">
+                            <div class="text-muted small text-uppercase fw-bold mb-1">Permanent / Bihar Address</div>
+                            <div class="small text-dark"><?php echo htmlspecialchars($selPermAddr); ?></div>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($selSansadUrl !== ''): ?>
+                        <div class="pt-2 border-top">
+                            <a href="<?php echo htmlspecialchars($selSansadUrl); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold">
+                                <i class="bi bi-globe me-1"></i> View Full Bio &amp; Debates on sansad.in &rarr;
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<?php
+require_once __DIR__ . '/footer.php';
+exit;
+endif;
 ?>
 
 <!-- Hero Banner -->
@@ -28,7 +242,7 @@ require_once __DIR__ . '/header.php';
                 40 Lok Sabha Seats
             </span>
             <span class="badge bg-info bg-opacity-25 text-white fw-bold px-3 py-2 rounded-pill">
-                15 Rajya Sabha Seats
+                16 Rajya Sabha Seats
             </span>
         </div>
 
@@ -43,7 +257,7 @@ require_once __DIR__ . '/header.php';
 
         <h1 class="display-6 fw-extrabold text-white mb-2">
             Bihar Members of Parliament (MPs) Directory <br>
-            <span style="color: var(--accent-saffron);">40 Lok Sabha &amp; 15 Rajya Sabha Parliamentarians</span>
+            <span style="color: var(--accent-saffron);">40 Lok Sabha &amp; 16 Rajya Sabha Parliamentarians</span>
         </h1>
         <p class="lead text-white-50 mb-4" style="font-size: 1.05rem; max-width: 850px;">
             Complete directory of Bihar's parliamentary leadership in the 18th Lok Sabha and Council of States (Rajya Sabha). Explore parliamentary constituencies, victory margins, party strengths, and contact details.
@@ -79,14 +293,14 @@ require_once __DIR__ . '/header.php';
         <div class="col-12 col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-3.5 h-100 border-start border-4 border-primary bg-white">
                 <span class="text-muted small fw-bold text-uppercase">Rajya Sabha (Upper House)</span>
-                <div class="h3 fw-bold mb-1 text-navy font-heading">15 MPs</div>
+                <div class="h3 fw-bold mb-1 text-navy font-heading">16 MPs</div>
                 <div class="small text-muted">Council of States members representing Bihar via Legislative Assembly elections</div>
             </div>
         </div>
         <div class="col-12 col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-3.5 h-100 border-start border-4 border-success bg-white">
                 <span class="text-muted small fw-bold text-uppercase">Total Bihar Strength</span>
-                <div class="h3 fw-bold mb-1 text-success font-heading">55 Parliamentarians</div>
+                <div class="h3 fw-bold mb-1 text-success font-heading">56 Parliamentarians</div>
                 <div class="small text-muted">Combined parliamentary delegation representing 13 Crore+ citizens of Bihar</div>
             </div>
         </div>
@@ -98,13 +312,13 @@ require_once __DIR__ . '/header.php';
             <div class="col-12 col-lg-5">
                 <div class="btn-group w-100" role="group" aria-label="House Filter">
                     <button type="button" class="btn btn-outline-warning text-dark fw-bold house-btn <?php echo in_array($houseFilter, ['all', '']) ? 'active' : ''; ?>" data-house="all" onclick="setHouseFilter('all', this)">
-                        All MPs (55)
+                        All MPs (56)
                     </button>
                     <button type="button" class="btn btn-outline-warning text-dark fw-bold house-btn <?php echo in_array($houseFilter, ['loksabha', 'lok-sabha']) ? 'active' : ''; ?>" data-house="loksabha" onclick="setHouseFilter('loksabha', this)">
                         🏛️ Lok Sabha (40)
                     </button>
                     <button type="button" class="btn btn-outline-warning text-dark fw-bold house-btn <?php echo in_array($houseFilter, ['rajyasabha', 'rajya-sabha']) ? 'active' : ''; ?>" data-house="rajyasabha" onclick="setHouseFilter('rajyasabha', this)">
-                        👑 Rajya Sabha (15)
+                        👑 Rajya Sabha (16)
                     </button>
                 </div>
             </div>
@@ -173,6 +387,9 @@ require_once __DIR__ . '/header.php';
                             $margin = (int)($mp['margin'] ?? 0);
                             $phone = (string)($mp['mobile'] ?? $mp['phone'] ?? '');
                             $district = (string)($mp['district'] ?? '');
+                            $mpSlug = (string)($mp['slug'] ?? slugify($pcName));
+                            $profileUrl = SITE_URL . '/lok-sabha/' . $mpSlug;
+                            $sansadUrl = (string)($mp['sansad_url'] ?? '');
                         ?>
                             <tr class="loksabha-row" 
                                 data-name="<?php echo htmlspecialchars(strtolower($mpName)); ?>"
@@ -198,10 +415,10 @@ require_once __DIR__ . '/header.php';
                                 </td>
 
                                 <!-- MP Name -->
-                                <td style="min-width: 180px;">
-                                    <div class="fw-bold text-navy" style="font-size: 0.95rem;">
+                                <td style="min-width: 190px;">
+                                    <a href="<?php echo htmlspecialchars($profileUrl); ?>" class="fw-bold text-navy text-decoration-none hover-primary d-block" style="font-size: 0.95rem;">
                                         <?php echo htmlspecialchars($mpName); ?>
-                                    </div>
+                                    </a>
                                     <div class="text-muted small">Member of Parliament (18th Lok Sabha)</div>
                                 </td>
 
@@ -218,12 +435,20 @@ require_once __DIR__ . '/header.php';
                                 </td>
 
                                 <!-- Contact & Details -->
-                                <td style="min-width: 160px;">
-                                    <?php if (!empty($phone)): ?>
-                                        <?php echo renderMaskedPhoneButton($phone, $mpName); ?>
-                                    <?php else: ?>
-                                        <span class="text-muted small">Parliamentary Office</span>
-                                    <?php endif; ?>
+                                <td style="min-width: 210px;">
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        <?php if (!empty($phone)): ?>
+                                            <?php echo renderMaskedPhoneButton($phone, $mpName); ?>
+                                        <?php endif; ?>
+                                        <a href="<?php echo htmlspecialchars($profileUrl); ?>" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 fw-semibold" style="font-size: 0.75rem;">
+                                            Profile
+                                        </a>
+                                        <?php if ($sansadUrl !== ''): ?>
+                                            <a href="<?php echo htmlspecialchars($sansadUrl); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5 fw-semibold" style="font-size: 0.75rem;" title="Official Sansad.in Profile">
+                                                Sansad <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -233,17 +458,17 @@ require_once __DIR__ . '/header.php';
         </div>
     </div>
 
-    <!-- Section 2: Rajya Sabha 15 MPs Table -->
+    <!-- Section 2: Rajya Sabha 16 MPs Table -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-5 house-section" id="rajyasabhaSection">
         <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h5 class="fw-bold text-navy mb-0">
-                    <i class="bi bi-award text-primary me-2"></i> Rajya Sabha Parliamentarians from Bihar (15 Seats)
+                    <i class="bi bi-award text-primary me-2"></i> Rajya Sabha Parliamentarians from Bihar (16 Seats)
                 </h5>
                 <small class="text-muted">Members of the Council of States representing Bihar in the Upper House</small>
             </div>
             <span class="badge bg-primary text-white fw-bold px-3 py-2 rounded-pill shadow-sm" id="rajyasabhaCountBadge">
-                15 Rajya Sabha MPs
+                16 Rajya Sabha MPs
             </span>
         </div>
 
@@ -266,6 +491,9 @@ require_once __DIR__ . '/header.php';
                             $rParty = (string)($rmp['party'] ?? '');
                             $rTenure = (string)($rmp['tenure'] ?? $rmp['term'] ?? '');
                             $rPhone = (string)($rmp['mobile'] ?? $rmp['phone'] ?? '');
+                            $rSlug = (string)($rmp['slug'] ?? slugify($rName));
+                            $rProfileUrl = SITE_URL . '/rajya-sabha/' . $rSlug;
+                            $rSansadUrl = (string)($rmp['sansad_url'] ?? '');
                         ?>
                             <tr class="rajyasabha-row"
                                 data-name="<?php echo htmlspecialchars(strtolower($rName)); ?>"
@@ -279,9 +507,9 @@ require_once __DIR__ . '/header.php';
                                 </td>
 
                                 <td style="min-width: 200px;">
-                                    <div class="fw-bold text-navy" style="font-size: 0.95rem;">
+                                    <a href="<?php echo htmlspecialchars($rProfileUrl); ?>" class="fw-bold text-navy text-decoration-none hover-primary d-block" style="font-size: 0.95rem;">
                                         <?php echo htmlspecialchars($rName); ?>
-                                    </div>
+                                    </a>
                                     <div class="text-muted small">Rajya Sabha Representative (Bihar)</div>
                                 </td>
 
@@ -296,12 +524,20 @@ require_once __DIR__ . '/header.php';
                                     <span class="badge bg-light text-muted border small px-2 py-0.5">Council of States</span>
                                 </td>
 
-                                <td style="min-width: 160px;">
-                                    <?php if (!empty($rPhone)): ?>
-                                        <?php echo renderMaskedPhoneButton($rPhone, $rName); ?>
-                                    <?php else: ?>
-                                        <span class="text-muted small">Official Rajya Sabha Member</span>
-                                    <?php endif; ?>
+                                <td style="min-width: 210px;">
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        <?php if (!empty($rPhone)): ?>
+                                            <?php echo renderMaskedPhoneButton($rPhone, $rName); ?>
+                                        <?php endif; ?>
+                                        <a href="<?php echo htmlspecialchars($rProfileUrl); ?>" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 fw-semibold" style="font-size: 0.75rem;">
+                                            Profile
+                                        </a>
+                                        <?php if ($rSansadUrl !== ''): ?>
+                                            <a href="<?php echo htmlspecialchars($rSansadUrl); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5 fw-semibold" style="font-size: 0.75rem;" title="Official Sansad.in Profile">
+                                                Sansad <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

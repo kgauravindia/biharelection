@@ -611,6 +611,18 @@ CREATE TABLE IF NOT EXISTS `mps_loksabha` (
   `party` VARCHAR(100) NOT NULL,
   `margin` INT DEFAULT 0,
   `district` VARCHAR(100) DEFAULT NULL,
+  `mobile` VARCHAR(30) DEFAULT NULL,
+  `email` VARCHAR(150) DEFAULT NULL,
+  `sansad_mpsno` INT DEFAULT NULL,
+  `sansad_url` VARCHAR(255) DEFAULT NULL,
+  `image_url` VARCHAR(255) DEFAULT NULL,
+  `qualification` VARCHAR(150) DEFAULT NULL,
+  `profession` VARCHAR(255) DEFAULT NULL,
+  `age` INT DEFAULT NULL,
+  `dob` VARCHAR(50) DEFAULT NULL,
+  `terms` VARCHAR(100) DEFAULT NULL,
+  `delhi_address` TEXT DEFAULT NULL,
+  `permanent_address` TEXT DEFAULT NULL,
   `criminal_cases` INT DEFAULT 0,
   `house` VARCHAR(50) DEFAULT 'Lok Sabha',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -621,11 +633,26 @@ CREATE TABLE IF NOT EXISTS `mps_loksabha` (
 -- 21. Rajya Sabha Parliamentarians (16 Seats)
 CREATE TABLE IF NOT EXISTS `mps_rajyasabha` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `sno` INT DEFAULT 0,
+  `slug` VARCHAR(150) DEFAULT NULL,
   `mp_name` VARCHAR(150) NOT NULL,
   `party` VARCHAR(100) NOT NULL,
   `tenure` VARCHAR(100) DEFAULT NULL,
+  `mobile` VARCHAR(30) DEFAULT NULL,
+  `email` VARCHAR(150) DEFAULT NULL,
+  `sansad_mpsno` INT DEFAULT NULL,
+  `sansad_url` VARCHAR(255) DEFAULT NULL,
+  `image_url` VARCHAR(255) DEFAULT NULL,
+  `qualification` VARCHAR(150) DEFAULT NULL,
+  `profession` VARCHAR(255) DEFAULT NULL,
+  `age` INT DEFAULT NULL,
+  `dob` VARCHAR(50) DEFAULT NULL,
+  `terms` VARCHAR(100) DEFAULT NULL,
+  `delhi_address` TEXT DEFAULT NULL,
+  `permanent_address` TEXT DEFAULT NULL,
   `house` VARCHAR(50) DEFAULT 'Rajya Sabha',
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (`slug`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 22. Vidhan Parishad Members (75 MLCs)

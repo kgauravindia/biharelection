@@ -40,7 +40,7 @@ if ($selectedTab === 'loksabha' && !empty($selectedSlug)) {
     $pageCanonical = HINDI_BASE_URL . 'representatives';
 } else {
     $pageTitle = 'Bihar MPs, MLCs & Ex-MLAs Directory: Lok Sabha, Rajya Sabha & Vidhan Parishad';
-    $pageDescription = 'Official directory of Bihar political representatives: 40 Lok Sabha MPs, 15 Rajya Sabha MPs, 75 Vidhan Parishad MLCs, and 243 Historical 2015-2020 MLAs.';
+    $pageDescription = 'Official directory of Bihar political representatives: 40 Lok Sabha MPs, 16 Rajya Sabha MPs, 75 Vidhan Parishad MLCs, and 243 Historical 2015-2020 MLAs.';
     $pageCanonical = HINDI_BASE_URL . 'representatives';
 }
 
@@ -55,7 +55,7 @@ require_once __DIR__ . '/includes/header.php';
                     🏛️ Bihar Parliamentary & Legislative Directory
                 </span>
                 <span class="badge bg-white bg-opacity-25 text-white fw-bold px-3 py-2">40 Lok Sabha MPs</span>
-                <span class="badge bg-white bg-opacity-25 text-white fw-bold px-3 py-2">15 Rajya Sabha MPs</span>
+                <span class="badge bg-white bg-opacity-25 text-white fw-bold px-3 py-2">16 Rajya Sabha MPs</span>
                 <span class="badge bg-white bg-opacity-25 text-white fw-bold px-3 py-2">75 Vidhan Parishad MLCs</span>
                 <span class="badge bg-white bg-opacity-25 text-white fw-bold px-3 py-2">243 Historical MLAs</span>
             </div>
@@ -65,7 +65,7 @@ require_once __DIR__ . '/includes/header.php';
                 <span style="color: var(--accent-saffron);">MPs, MLCs & Historical MLAs Directory</span>
             </h1>
             <p class="lead text-white-50 mb-4" style="font-size: 1.05rem; max-width: 850px;">
-                Explore complete parliamentary rosters of <strong>40 Lok Sabha MPs</strong>, <strong>15 Rajya Sabha MPs</strong>, <strong>75 Legislative Council Members (विधान परिषद)</strong>, and <strong>243 Historical MLAs (2015–2020)</strong>.
+                Explore complete parliamentary rosters of <strong>40 Lok Sabha MPs</strong>, <strong>16 Rajya Sabha MPs</strong>, <strong>75 Legislative Council Members (विधान परिषद)</strong>, and <strong>243 Historical MLAs (2015–2020)</strong>.
             </p>
 
             <div class="d-flex flex-wrap gap-2">
@@ -103,7 +103,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="col-12 col-sm-6 col-lg-3">
                 <div class="card border-0 shadow-sm rounded-3 p-3 h-100 border-start border-4 border-primary bg-white">
                     <div class="text-muted small fw-bold">RAJYA SABHA</div>
-                    <div class="h3 fw-bold mb-1" style="color: var(--primary-navy);">15 MPs</div>
+                    <div class="h3 fw-bold mb-1" style="color: var(--primary-navy);">16 MPs</div>
                     <div class="small text-muted">Upper house representatives elected by Bihar Legislative Assembly</div>
                 </div>
             </div>
@@ -236,7 +236,7 @@ require_once __DIR__ . '/includes/header.php';
                             <h2 class="h4 fw-bold mb-1" style="color: var(--primary-navy);">
                                 👑 Bihar Members of Parliament (Rajya Sabha - Upper House)
                             </h2>
-                            <p class="small text-muted mb-0">15 Rajya Sabha members elected from Bihar representing the state in Parliament</p>
+                            <p class="small text-muted mb-0">16 Rajya Sabha members elected from Bihar representing the state in Parliament</p>
                         </div>
                         <span class="badge bg-primary text-white px-3 py-2 fw-bold">15 Upper House Seats</span>
                     </div>

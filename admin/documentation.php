@@ -224,7 +224,7 @@ $pageTitle = 'Admin Documentation & Developer Knowledge Base';
                                             <li class="mb-2"><code>assets/data/constituencies.json</code> — All 243 Vidhan Sabha constituencies, voter counts, past election results, and demographics.</li>
                                             <li class="mb-2"><code>assets/data/districts.json</code> — 38 administrative districts, HQ, divisions, and AC mappings.</li>
                                             <li class="mb-2"><code>assets/data/mps_loksabha.json</code> — 40 Lok Sabha Members of Parliament.</li>
-                                            <li class="mb-2"><code>assets/data/mps_rajyasabha.json</code> — 15 Rajya Sabha Parliamentarians.</li>
+                                            <li class="mb-2"><code>assets/data/mps_rajyasabha.json</code> — 16 Rajya Sabha Parliamentarians.</li>
                                             <li class="mb-2"><code>assets/data/mlcs.json</code> — 75 Vidhan Parishad MLCs.</li>
                                             <li class="mb-0"><code>assets/data/mlas_2015.json</code> — 243 Historical (2015–2020) MLAs.</li>
                                         </ul>
@@ -435,7 +435,7 @@ git push origin main</code></pre>
                             </li>
                             <li class="d-flex justify-content-between py-1 border-bottom">
                                 <span class="text-muted">Rajya Sabha MPs:</span>
-                                <strong class="text-navy">15 MPs</strong>
+                                <strong class="text-navy">16 MPs</strong>
                             </li>
                             <li class="d-flex justify-content-between py-1 border-bottom">
                                 <span class="text-muted">Vidhan Parishad:</span>

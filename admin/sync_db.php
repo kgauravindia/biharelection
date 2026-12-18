@@ -234,27 +234,53 @@ foreach ($mpsLs as $mp) {
         'party' => $mp['party'] ?? '',
         'margin' => $mp['margin'] ?? 0,
         'district' => $mp['district'] ?? null,
+        'mobile' => $mp['mobile'] ?? null,
+        'email' => $mp['email'] ?? null,
+        'sansad_mpsno' => $mp['sansad_mpsno'] ?? null,
+        'sansad_url' => $mp['sansad_url'] ?? null,
+        'image_url' => $mp['image_url'] ?? null,
+        'qualification' => $mp['qualification'] ?? null,
+        'profession' => $mp['profession'] ?? null,
+        'age' => $mp['age'] ?? null,
+        'dob' => $mp['dob'] ?? null,
+        'terms' => $mp['terms'] ?? null,
+        'delhi_address' => $mp['delhi_address'] ?? null,
+        'permanent_address' => $mp['permanent_address'] ?? null,
         'criminal_cases' => $mp['criminal_cases'] ?? 0,
         'house' => 'Lok Sabha'
     ];
 }
-executeBatchInsert($pdo, 'mps_loksabha', ['pc_no', 'pc_name', 'slug', 'mp_name', 'party', 'margin', 'district', 'criminal_cases', 'house'], $lsRows);
+executeBatchInsert($pdo, 'mps_loksabha', ['pc_no', 'pc_name', 'slug', 'mp_name', 'party', 'margin', 'district', 'mobile', 'email', 'sansad_mpsno', 'sansad_url', 'image_url', 'qualification', 'profession', 'age', 'dob', 'terms', 'delhi_address', 'permanent_address', 'criminal_cases', 'house'], $lsRows);
 echo "  ✓ " . count($lsRows) . " Lok Sabha MPs synced.\n\n";
 
-// 9. Sync Rajya Sabha MPs (15)
+// 9. Sync Rajya Sabha MPs (16)
 echo "[9/15] Syncing Rajya Sabha MPs (assets/data/mps_rajyasabha.json)...\n";
 $mpsRs = json_decode(file_get_contents(__DIR__ . '/../assets/data/mps_rajyasabha.json'), true) ?? [];
 $pdo->exec("TRUNCATE TABLE `mps_rajyasabha`");
 $rsRows = [];
-foreach ($mpsRs as $mp) {
+foreach ($mpsRs as $idx => $mp) {
     $rsRows[] = [
+        'sno' => $mp['sno'] ?? ($idx + 1),
+        'slug' => $mp['slug'] ?? slugify($mp['mp_name'] ?? ''),
         'mp_name' => $mp['mp_name'] ?? '',
         'party' => $mp['party'] ?? '',
         'tenure' => $mp['tenure'] ?? '',
+        'mobile' => $mp['mobile'] ?? null,
+        'email' => $mp['email'] ?? null,
+        'sansad_mpsno' => $mp['sansad_mpsno'] ?? null,
+        'sansad_url' => $mp['sansad_url'] ?? null,
+        'image_url' => $mp['image_url'] ?? null,
+        'qualification' => $mp['qualification'] ?? null,
+        'profession' => $mp['profession'] ?? null,
+        'age' => $mp['age'] ?? null,
+        'dob' => $mp['dob'] ?? null,
+        'terms' => $mp['terms'] ?? null,
+        'delhi_address' => $mp['delhi_address'] ?? null,
+        'permanent_address' => $mp['permanent_address'] ?? null,
         'house' => 'Rajya Sabha'
     ];
 }
-executeBatchInsert($pdo, 'mps_rajyasabha', ['mp_name', 'party', 'tenure', 'house'], $rsRows);
+executeBatchInsert($pdo, 'mps_rajyasabha', ['sno', 'slug', 'mp_name', 'party', 'tenure', 'mobile', 'email', 'sansad_mpsno', 'sansad_url', 'image_url', 'qualification', 'profession', 'age', 'dob', 'terms', 'delhi_address', 'permanent_address', 'house'], $rsRows);
 echo "  ✓ " . count($rsRows) . " Rajya Sabha Parliamentarians synced.\n\n";
 
 // 10. Sync MLCs (75)

@@ -615,7 +615,9 @@ a:hover {
   border-radius: 8px;
   text-transform: uppercase;
   display: inline-block;
+  background: #475569;
   color: #ffffff;
+  white-space: nowrap;
 }
 
 .badge-party.bjp, .badge-party.bharatiyajanataparty { background: #ff9933; }
@@ -624,10 +626,11 @@ a:hover {
 .badge-party.inc, .badge-party.congress, .badge-party.indiannationalcongress { background: #0080ff; }
 .badge-party.cpiml, .badge-party.cpimll, .badge-party.cpi, .badge-party.cpim { background: #cc0000; }
 .badge-party.jansuraajparty, .badge-party.jansuraaj, .badge-party.jsp { background: #f59e0b; color: #111827; }
-.badge-party.ljpr, .badge-party.ljp { background: #0284c7; }
+.badge-party.ljpr, .badge-party.ljp, .badge-party.ljsprv, .badge-party.ljprv { background: #0284c7; }
 .badge-party.aimim { background: #065f46; }
 .badge-party.vsip, .badge-party.vip { background: #e11d48; }
 .badge-party.ham, .badge-party.hams { background: #854d0e; }
+.badge-party.rlm, .badge-party.rashtriyalokmorcha { background: #7c3aed; }
 .badge-party.ind, .badge-party.independent { background: #475569; }
 .badge-party.other { background: #64748b; }
 

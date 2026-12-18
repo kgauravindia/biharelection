@@ -99,9 +99,9 @@ $activeNav = $activeNav ?? 'home';
             <div class="d-flex align-items-center gap-2 overflow-hidden text-truncate">
                 <span class="badge-live">Live 2026</span>
                 <span class="text-truncate small">
-                    <strong>Bihar Vidhan Parishad Election 2026:</strong> 
-                    <a href="<?php echo getVidhanParishadElectionUrl(); ?>" class="text-decoration-none text-white fw-bold hover-underline">
-                        Gazette Issued for 4 Graduates &amp; 4 Teachers Seats (Polling: 23 Oct) &rarr;
+                    <strong>Bihar Panchayat Election Parisiman 2026:</strong> 
+                    <a href="<?php echo getPanchayatUrl(); ?>" class="text-decoration-none text-white fw-bold hover-underline">
+                        New Gram Panchayat, Ward &amp; Block Delimitation Updates Across 38 Districts &rarr;
                     </a>
                 </span>
             </div>
@@ -257,7 +257,7 @@ $activeNav = $activeNav ?? 'home';
                                 <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="<?php echo SITE_URL; ?>/rajya-sabha">
                                     <span>👑</span>
                                     <div>
-                                        <div class="fw-bold">15 Rajya Sabha MPs</div>
+                                        <div class="fw-bold">16 Rajya Sabha MPs</div>
                                         <small class="text-muted">Upper house members from Bihar</small>
                                     </div>
                                 </a>

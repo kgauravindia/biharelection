@@ -99,9 +99,9 @@ $activeNav = $activeNav ?? 'home';
             <div class="d-flex align-items-center gap-2 overflow-hidden text-truncate">
                 <span class="badge-live">लाइव 2026</span>
                 <span class="text-truncate small">
-                    <strong>बिहार विधान परिषद चुनाव 2026:</strong> 
-                    <a href="<?php echo getVidhanParishadElectionUrl(); ?>" class="text-decoration-none text-white fw-bold hover-underline">
-                        4 स्नातक एवं 4 शिक्षक सीटों हेतु गजट अधिसूचना जारी (मतदान: 23 अक्टूबर) &rarr;
+                    <strong>बिहार पंचायत चुनाव परिसीमन 2026:</strong> 
+                    <a href="<?php echo getPanchayatUrl(); ?>" class="text-decoration-none text-white fw-bold hover-underline">
+                        38 जिलों में ग्राम पंचायत, वार्ड एवं प्रखंड परिसीमन की ताज़ा जानकारी &rarr;
                     </a>
                 </span>
             </div>

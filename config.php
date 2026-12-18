@@ -5,8 +5,8 @@
 
 define('SITE_NAME', 'Bihar Election');
 define('SITE_TAGLINE', 'Bihar\'s Premier Election Data & Political Intelligence Platform');
-define('APP_VERSION', '3.2');
-define('SITE_VERSION', '3.2');
+define('APP_VERSION', '3.3');
+define('SITE_VERSION', '3.3');
 
 // =========================================================================
 // Environment & Dynamic Base URL (Online Production vs Offline Localhost)
@@ -993,13 +993,23 @@ class DataProvider {
         }
         self::$mpsRajyaSabha = DataCache::remember('provider_mps_rajyasabha', 86400, function() {
             $pdo = Database::getConnection();
-            if (!$pdo) return [];
-            try {
-                $stmt = $pdo->query("SELECT * FROM mps_rajyasabha ORDER BY sno ASC");
-                return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
-            } catch (Throwable $e) {
-                return [];
+            if ($pdo) {
+                try {
+                    $stmt = $pdo->query("SELECT * FROM mps_rajyasabha ORDER BY sno ASC, id ASC");
+                    $rows = $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+                    if (!empty($rows)) {
+                        return $rows;
+                    }
+                } catch (Throwable $e) {}
             }
+            $jsonFile = __DIR__ . '/assets/data/mps_rajyasabha.json';
+            if (file_exists($jsonFile)) {
+                $decoded = json_decode(file_get_contents($jsonFile), true);
+                if (is_array($decoded)) {
+                    return $decoded;
+                }
+            }
+            return [];
         });
         return self::$mpsRajyaSabha ?: [];
     }
