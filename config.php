@@ -964,21 +964,61 @@ class DataProvider {
         if (self::$mpsLokSabha !== null) {
             return self::$mpsLokSabha;
         }
-        self::$mpsLokSabha = DataCache::remember('provider_mps_loksabha', 86400, function() {
+        $jsonFile = __DIR__ . '/assets/data/mps_loksabha.json';
+        $cacheKey = 'provider_mps_loksabha_' . (@filemtime($jsonFile) ?: 0);
+        self::$mpsLokSabha = DataCache::remember($cacheKey, 86400, function() use ($jsonFile) {
             $pdo = Database::getConnection();
             if ($pdo) {
                 try {
                     $stmt = $pdo->query("SELECT * FROM mps_loksabha ORDER BY pc_no ASC");
                     $rows = $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
-                    if (!empty($rows)) {
+                    if (!empty($rows) && !empty($rows[0]['sansad_url'])) {
                         return $rows;
                     }
                 } catch (Throwable $e) {}
             }
-            $jsonFile = __DIR__ . '/assets/data/mps_loksabha.json';
             if (file_exists($jsonFile)) {
                 $decoded = json_decode(file_get_contents($jsonFile), true);
-                if (is_array($decoded)) {
+                if (is_array($decoded) && !empty($decoded)) {
+                    if ($pdo) {
+                        try {
+                            $cols = $pdo->query("SHOW COLUMNS FROM `mps_loksabha`")->fetchAll(PDO::FETCH_COLUMN);
+                            $needed = [
+                                'margin' => 'INT DEFAULT 0',
+                                'district' => 'VARCHAR(100) DEFAULT NULL',
+                                'mobile' => 'VARCHAR(30) DEFAULT NULL',
+                                'email' => 'VARCHAR(150) DEFAULT NULL',
+                                'sansad_mpsno' => 'INT DEFAULT NULL',
+                                'sansad_url' => 'VARCHAR(255) DEFAULT NULL',
+                                'image_url' => 'VARCHAR(255) DEFAULT NULL',
+                                'qualification' => 'VARCHAR(150) DEFAULT NULL',
+                                'profession' => 'VARCHAR(255) DEFAULT NULL',
+                                'age' => 'INT DEFAULT NULL',
+                                'dob' => 'VARCHAR(50) DEFAULT NULL',
+                                'terms' => 'VARCHAR(100) DEFAULT NULL',
+                                'delhi_address' => 'TEXT DEFAULT NULL',
+                                'permanent_address' => 'TEXT DEFAULT NULL'
+                            ];
+                            foreach ($needed as $col => $def) {
+                                if (!in_array($col, $cols, true)) {
+                                    $pdo->exec("ALTER TABLE `mps_loksabha` ADD COLUMN `$col` $def");
+                                }
+                            }
+                            $pdo->exec("TRUNCATE TABLE `mps_loksabha`");
+                            $ins = $pdo->prepare("INSERT INTO `mps_loksabha` (`pc_no`, `pc_name`, `slug`, `mp_name`, `party`, `margin`, `district`, `mobile`, `email`, `sansad_mpsno`, `sansad_url`, `image_url`, `qualification`, `profession`, `age`, `dob`, `terms`, `delhi_address`, `permanent_address`, `criminal_cases`, `house`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                            foreach ($decoded as $u) {
+                                $ins->execute([
+                                    $u['pc_no'] ?? 0, $u['pc_name'] ?? '', $u['slug'] ?? '', $u['mp_name'] ?? '', $u['party'] ?? '',
+                                    $u['margin'] ?? 0, $u['district'] ?? '', $u['mobile'] ?? '', $u['email'] ?? '',
+                                    $u['sansad_mpsno'] ?? null, $u['sansad_url'] ?? '', $u['image_url'] ?? '', $u['qualification'] ?? '',
+                                    $u['profession'] ?? '', $u['age'] ?? null, $u['dob'] ?? '', $u['terms'] ?? '',
+                                    $u['delhi_address'] ?? '', $u['permanent_address'] ?? '', $u['criminal_cases'] ?? 0, 'Lok Sabha'
+                                ]);
+                            }
+                        } catch (Throwable $e) {
+                            error_log("Auto-sync mps_loksabha failed: " . $e->getMessage());
+                        }
+                    }
                     return $decoded;
                 }
             }
@@ -991,21 +1031,60 @@ class DataProvider {
         if (self::$mpsRajyaSabha !== null) {
             return self::$mpsRajyaSabha;
         }
-        self::$mpsRajyaSabha = DataCache::remember('provider_mps_rajyasabha', 86400, function() {
+        $jsonFile = __DIR__ . '/assets/data/mps_rajyasabha.json';
+        $cacheKey = 'provider_mps_rajyasabha_' . (@filemtime($jsonFile) ?: 0);
+        self::$mpsRajyaSabha = DataCache::remember($cacheKey, 86400, function() use ($jsonFile) {
             $pdo = Database::getConnection();
             if ($pdo) {
                 try {
                     $stmt = $pdo->query("SELECT * FROM mps_rajyasabha ORDER BY sno ASC, id ASC");
                     $rows = $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
-                    if (!empty($rows)) {
+                    if (!empty($rows) && !empty($rows[0]['sansad_url'])) {
                         return $rows;
                     }
                 } catch (Throwable $e) {}
             }
-            $jsonFile = __DIR__ . '/assets/data/mps_rajyasabha.json';
             if (file_exists($jsonFile)) {
                 $decoded = json_decode(file_get_contents($jsonFile), true);
-                if (is_array($decoded)) {
+                if (is_array($decoded) && !empty($decoded)) {
+                    if ($pdo) {
+                        try {
+                            $cols = $pdo->query("SHOW COLUMNS FROM `mps_rajyasabha`")->fetchAll(PDO::FETCH_COLUMN);
+                            $needed = [
+                                'sno' => 'INT DEFAULT 0',
+                                'slug' => 'VARCHAR(150) DEFAULT NULL',
+                                'mobile' => 'VARCHAR(30) DEFAULT NULL',
+                                'email' => 'VARCHAR(150) DEFAULT NULL',
+                                'sansad_mpsno' => 'INT DEFAULT NULL',
+                                'sansad_url' => 'VARCHAR(255) DEFAULT NULL',
+                                'image_url' => 'VARCHAR(255) DEFAULT NULL',
+                                'qualification' => 'VARCHAR(150) DEFAULT NULL',
+                                'profession' => 'VARCHAR(255) DEFAULT NULL',
+                                'age' => 'INT DEFAULT NULL',
+                                'dob' => 'VARCHAR(50) DEFAULT NULL',
+                                'terms' => 'VARCHAR(100) DEFAULT NULL',
+                                'delhi_address' => 'TEXT DEFAULT NULL',
+                                'permanent_address' => 'TEXT DEFAULT NULL'
+                            ];
+                            foreach ($needed as $col => $def) {
+                                if (!in_array($col, $cols, true)) {
+                                    $pdo->exec("ALTER TABLE `mps_rajyasabha` ADD COLUMN `$col` $def");
+                                }
+                            }
+                            $pdo->exec("TRUNCATE TABLE `mps_rajyasabha`");
+                            $ins = $pdo->prepare("INSERT INTO `mps_rajyasabha` (`sno`, `slug`, `mp_name`, `party`, `tenure`, `mobile`, `email`, `sansad_mpsno`, `sansad_url`, `image_url`, `qualification`, `profession`, `age`, `dob`, `terms`, `delhi_address`, `permanent_address`, `house`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                            foreach ($decoded as $idx => $u) {
+                                $ins->execute([
+                                    $u['sno'] ?? ($idx + 1), $u['slug'] ?? '', $u['mp_name'] ?? '', $u['party'] ?? '', $u['tenure'] ?? '',
+                                    $u['mobile'] ?? '', $u['email'] ?? '', $u['sansad_mpsno'] ?? null, $u['sansad_url'] ?? '',
+                                    $u['image_url'] ?? '', $u['qualification'] ?? '', $u['profession'] ?? '', $u['age'] ?? null,
+                                    $u['dob'] ?? '', $u['terms'] ?? '', $u['delhi_address'] ?? '', $u['permanent_address'] ?? '', 'Rajya Sabha'
+                                ]);
+                            }
+                        } catch (Throwable $e) {
+                            error_log("Auto-sync mps_rajyasabha failed: " . $e->getMessage());
+                        }
+                    }
                     return $decoded;
                 }
             }
