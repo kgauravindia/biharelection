@@ -106,6 +106,7 @@ function buildPrimarySitemap($base_url, $path) {
     $constituencies = DataProvider::getConstituencies();
     $candidates = DataProvider::getCandidates();
     $loksabhaMps = DataProvider::getLokSabhaMps();
+    $rajyaSabhaMps = DataProvider::getRajyaSabhaMps();
     $mlcs = DataProvider::getMlcs();
     $today = date('Y-m-d');
 
@@ -119,8 +120,11 @@ function buildPrimarySitemap($base_url, $path) {
         ['url' => '/blog', 'priority' => '0.9', 'changefreq' => 'daily'],
         ['url' => '/mla', 'priority' => '0.9', 'changefreq' => 'daily'],
         ['url' => '/mp', 'priority' => '0.85', 'changefreq' => 'weekly'],
+        ['url' => '/lok-sabha', 'priority' => '0.85', 'changefreq' => 'weekly'],
+        ['url' => '/rajya-sabha', 'priority' => '0.85', 'changefreq' => 'weekly'],
         ['url' => '/mlc', 'priority' => '0.85', 'changefreq' => 'weekly'],
         ['url' => '/panchayat', 'priority' => '0.90', 'changefreq' => 'daily'],
+        ['url' => '/gram-kachahari', 'priority' => '0.90', 'changefreq' => 'daily'],
         ['url' => '/village', 'priority' => '0.90', 'changefreq' => 'daily'],
         ['url' => '/town', 'priority' => '0.90', 'changefreq' => 'daily'],
         ['url' => '/zila-parishad', 'priority' => '0.85', 'changefreq' => 'weekly'],
@@ -193,7 +197,7 @@ function buildPrimarySitemap($base_url, $path) {
         }
     }
 
-    // 5. Lok Sabha Parliamentary Constituencies & MPs
+    // 5. Lok Sabha Parliamentary Constituencies & MPs (40)
     foreach ($loksabhaMps as $mp) {
         $mpSlug = strtolower(trim($mp['slug'] ?? ''));
         if (!$mpSlug && !empty($mp['mp_name'])) {
@@ -201,12 +205,40 @@ function buildPrimarySitemap($base_url, $path) {
         }
         if ($mpSlug) {
             $xml .= "    <url>\n";
-            $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl(getMpUrl($mpSlug), $base_url)) . "</loc>\n";
+            $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/lok-sabha/' . urlencode($mpSlug), $base_url)) . "</loc>\n";
             $xml .= "        <lastmod>{$today}</lastmod>\n";
             $xml .= "        <changefreq>weekly</changefreq>\n";
             $xml .= "        <priority>0.80</priority>\n";
             $xml .= "    </url>\n";
         }
+    }
+
+    // 5b. Rajya Sabha MPs (16)
+    foreach ($rajyaSabhaMps as $rmp) {
+        $rSlug = strtolower(trim($rmp['slug'] ?? ''));
+        if (!$rSlug && !empty($rmp['mp_name'])) {
+            $rSlug = slugify($rmp['mp_name']);
+        }
+        if ($rSlug) {
+            $xml .= "    <url>\n";
+            $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/rajya-sabha/' . urlencode($rSlug), $base_url)) . "</loc>\n";
+            $xml .= "        <lastmod>{$today}</lastmod>\n";
+            $xml .= "        <changefreq>weekly</changefreq>\n";
+            $xml .= "        <priority>0.80</priority>\n";
+            $xml .= "    </url>\n";
+        }
+    }
+
+    // 5c. District-wise Gram Kachahari (Sarpanch & Panch) Hubs (38 Districts)
+    foreach ($districts as $d) {
+        $dSlug = strtolower($d['slug'] ?? '');
+        if (!$dSlug) continue;
+        $xml .= "    <url>\n";
+        $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/gram-kachahari/' . urlencode($dSlug), $base_url)) . "</loc>\n";
+        $xml .= "        <lastmod>{$today}</lastmod>\n";
+        $xml .= "        <changefreq>weekly</changefreq>\n";
+        $xml .= "        <priority>0.80</priority>\n";
+        $xml .= "    </url>\n";
     }
 
     // 6. Vidhan Parishad MLCs
@@ -238,6 +270,7 @@ function buildHindiSitemap($base_url, $path) {
     $constituencies = DataProvider::getConstituencies();
     $candidates = DataProvider::getCandidates();
     $loksabhaMps = DataProvider::getLokSabhaMps();
+    $rajyaSabhaMps = DataProvider::getRajyaSabhaMps();
     $mlcs = DataProvider::getMlcs();
     $today = date('Y-m-d');
 
@@ -251,8 +284,11 @@ function buildHindiSitemap($base_url, $path) {
         ['url' => '/hindi/blog', 'priority' => '0.9', 'changefreq' => 'daily'],
         ['url' => '/hindi/mla', 'priority' => '0.9', 'changefreq' => 'daily'],
         ['url' => '/hindi/mp', 'priority' => '0.85', 'changefreq' => 'weekly'],
+        ['url' => '/hindi/lok-sabha', 'priority' => '0.85', 'changefreq' => 'weekly'],
+        ['url' => '/hindi/rajya-sabha', 'priority' => '0.85', 'changefreq' => 'weekly'],
         ['url' => '/hindi/mlc', 'priority' => '0.85', 'changefreq' => 'weekly'],
         ['url' => '/hindi/panchayat', 'priority' => '0.90', 'changefreq' => 'daily'],
+        ['url' => '/hindi/gram-kachahari', 'priority' => '0.90', 'changefreq' => 'daily'],
         ['url' => '/hindi/village', 'priority' => '0.90', 'changefreq' => 'daily'],
         ['url' => '/hindi/town', 'priority' => '0.90', 'changefreq' => 'daily'],
         ['url' => '/hindi/zila-parishad', 'priority' => '0.85', 'changefreq' => 'weekly'],
@@ -306,7 +342,7 @@ function buildHindiSitemap($base_url, $path) {
         $xml .= "    </url>\n";
     }
 
-    // 4. Lok Sabha Parliamentary Constituencies & MPs (Hindi)
+    // 4. Lok Sabha Parliamentary Constituencies & MPs (Hindi - 40)
     foreach ($loksabhaMps as $mp) {
         $mpSlug = strtolower(trim($mp['slug'] ?? ''));
         if (!$mpSlug && !empty($mp['mp_name'])) {
@@ -314,12 +350,40 @@ function buildHindiSitemap($base_url, $path) {
         }
         if ($mpSlug) {
             $xml .= "    <url>\n";
-            $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/hindi/mp/' . urlencode($mpSlug), $base_url)) . "</loc>\n";
+            $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/hindi/lok-sabha/' . urlencode($mpSlug), $base_url)) . "</loc>\n";
             $xml .= "        <lastmod>{$today}</lastmod>\n";
             $xml .= "        <changefreq>weekly</changefreq>\n";
             $xml .= "        <priority>0.80</priority>\n";
             $xml .= "    </url>\n";
         }
+    }
+
+    // 4b. Rajya Sabha MPs (Hindi - 16)
+    foreach ($rajyaSabhaMps as $rmp) {
+        $rSlug = strtolower(trim($rmp['slug'] ?? ''));
+        if (!$rSlug && !empty($rmp['mp_name'])) {
+            $rSlug = slugify($rmp['mp_name']);
+        }
+        if ($rSlug) {
+            $xml .= "    <url>\n";
+            $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/hindi/rajya-sabha/' . urlencode($rSlug), $base_url)) . "</loc>\n";
+            $xml .= "        <lastmod>{$today}</lastmod>\n";
+            $xml .= "        <changefreq>weekly</changefreq>\n";
+            $xml .= "        <priority>0.80</priority>\n";
+            $xml .= "    </url>\n";
+        }
+    }
+
+    // 4c. District-wise Gram Kachahari (Hindi - 38 Districts)
+    foreach ($districts as $d) {
+        $dSlug = strtolower($d['slug'] ?? '');
+        if (!$dSlug) continue;
+        $xml .= "    <url>\n";
+        $xml .= "        <loc>" . htmlspecialchars(toCanonicalUrl('/hindi/gram-kachahari/' . urlencode($dSlug), $base_url)) . "</loc>\n";
+        $xml .= "        <lastmod>{$today}</lastmod>\n";
+        $xml .= "        <changefreq>weekly</changefreq>\n";
+        $xml .= "        <priority>0.80</priority>\n";
+        $xml .= "    </url>\n";
     }
 
     // 5. Vidhan Parishad MLCs (Hindi)
