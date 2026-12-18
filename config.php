@@ -1988,6 +1988,53 @@ function renderMaskedPhoneButton($phone, $targetName = '') {
 }
 
 /**
+ * Renders interactive email reveal badge:
+ * - Guest: Shows masked email + prompts Citizen Login Modal
+ * - Logged-in citizen/admin: Click to reveal full email & open mailto link
+ */
+function renderMaskedEmailButton($email, $targetName = '') {
+    $email = trim((string)$email);
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) return '';
+
+    $masked = maskEmailAddress($email);
+    $isLoggedIn = (function_exists('isUserLoggedIn') && isUserLoggedIn())
+               || !empty($_SESSION['public_user_id'])
+               || !empty($_SESSION['admin_logged_in']);
+
+    $loginUrl = SITE_URL . "/login?redirect=" . urlencode($_SERVER['REQUEST_URI'] ?? '');
+
+    if ($isLoggedIn) {
+        $encoded = base64_encode($email);
+        return '
+        <div class="contact-reveal-container d-inline-block">
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 small d-inline-flex align-items-center gap-1 shadow-none"
+                    data-email-b64="' . htmlspecialchars($encoded, ENT_QUOTES) . '"
+                    data-name="' . htmlspecialchars($targetName, ENT_QUOTES) . '"
+                    onclick="if(this.dataset.revealed){window.location.href=\'mailto:\'+atob(this.dataset.emailB64);return;}this.dataset.revealed=\'1\';const em=atob(this.dataset.emailB64);this.querySelector(\'.email-text\').textContent=em;this.classList.remove(\'btn-outline-primary\');this.classList.add(\'btn-primary\',\'text-white\');"
+                    title="Click to reveal full email address">
+                <i class="bi bi-envelope-fill"></i>
+                <span class="email-text font-monospace">' . htmlspecialchars($masked) . '</span>
+                <i class="bi bi-eye-fill ms-1 opacity-75"></i>
+            </button>
+        </div>';
+    } else {
+        return '
+        <div class="contact-reveal-container d-inline-block">
+            <a href="' . htmlspecialchars($loginUrl, ENT_QUOTES) . '"
+               class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small text-secondary d-inline-flex align-items-center gap-1 text-decoration-none guest-phone-btn"
+               data-bs-toggle="modal"
+               data-bs-target="#citizenLoginPhoneModal"
+               data-target-name="' . htmlspecialchars($targetName, ENT_QUOTES) . '"
+               title="Login to view full email address">
+                <i class="bi bi-lock-fill text-warning"></i>
+                <span class="email-text font-monospace text-muted">' . htmlspecialchars($masked) . '</span>
+                <span class="badge bg-warning bg-opacity-25 text-dark" style="font-size: 0.65rem;">Login</span>
+            </a>
+        </div>';
+    }
+}
+
+/**
  * Fetch contacts seen/revealed by a citizen user
  */
 function getUserPhoneReveals($userId, $limit = 100, $onlyToday = false) {

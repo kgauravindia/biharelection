@@ -293,7 +293,7 @@ $activeNav = $activeNav ?? 'home';
 
                     <!-- Panchayati Raj Dropdown -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle px-2 px-lg-3 fw-semibold <?php echo in_array($activeNav, ['panchayat', 'zila-parishad', 'panchayat-samiti']) ? 'active text-warning' : ''; ?>" href="#" id="panchayatDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <a class="nav-link dropdown-toggle px-2 px-lg-3 fw-semibold <?php echo in_array($activeNav, ['panchayat', 'gram-kachahari', 'zila-parishad', 'panchayat-samiti']) ? 'active text-warning' : ''; ?>" href="#" id="panchayatDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             पंचायती राज
                         </a>
                         <ul class="dropdown-menu shadow-sm border-0 mt-2" aria-labelledby="panchayatDropdown">
@@ -322,6 +322,15 @@ $activeNav = $activeNav ?? 'home';
                                     <div>
                                         <div class="fw-bold text-success">ग्राम स्तर: ग्राम पंचायतें</div>
                                         <small class="text-muted">8,053+ ग्राम पंचायतें (मुखिया एवं सरपंच)</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="<?php echo hindi_base_url('gram-kachahari'); ?>">
+                                    <span>⚖️</span>
+                                    <div>
+                                        <div class="fw-bold text-danger">ग्राम कचहरी (सरपंच एवं पंच)</div>
+                                        <small class="text-muted">ग्रामीण न्यायालय, सरपंच एवं 96,938+ वार्ड पंच</small>
                                     </div>
                                 </a>
                             </li>

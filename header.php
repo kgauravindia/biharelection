@@ -304,7 +304,7 @@ $activeNav = $activeNav ?? 'home';
 
                     <!-- Panchayat (3-Tier Local Bodies) Dropdown -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle px-2 px-lg-3 fw-semibold <?php echo in_array($activeNav, ['panchayat', 'mukhiya', 'sarpanch', 'zila-parishad', 'samiti', 'panchayat-samiti']) ? 'active text-warning' : ''; ?>" href="#" id="panchayatDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <a class="nav-link dropdown-toggle px-2 px-lg-3 fw-semibold <?php echo in_array($activeNav, ['panchayat', 'mukhiya', 'sarpanch', 'gram-kachahari', 'zila-parishad', 'samiti', 'panchayat-samiti']) ? 'active text-warning' : ''; ?>" href="#" id="panchayatDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Panchayat
                         </a>
                         <ul class="dropdown-menu shadow-sm border-0 mt-2" aria-labelledby="panchayatDropdown">
@@ -342,6 +342,15 @@ $activeNav = $activeNav ?? 'home';
                                     <div>
                                         <div class="fw-bold text-warning">Gram Mukhiyas Directory (7,346+)</div>
                                         <small class="text-muted">Elected Mukhiyas, Contact &amp; Panchayat Roster</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="<?php echo SITE_URL; ?>/gram-kachahari">
+                                    <span>⚖️</span>
+                                    <div>
+                                        <div class="fw-bold text-danger">Gram Kachahari (Sarpanch &amp; Panch)</div>
+                                        <small class="text-muted">Village Courts, 6,617+ Sarpanchs &amp; 96,938+ Panchs</small>
                                     </div>
                                 </a>
                             </li>

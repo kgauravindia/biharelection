@@ -196,9 +196,7 @@ require_once __DIR__ . '/header.php';
                     <?php if ($selEmail !== ''): ?>
                         <div class="mb-3">
                             <div class="text-muted small text-uppercase fw-bold mb-1">Official Email</div>
-                            <a href="mailto:<?php echo htmlspecialchars($selEmail); ?>" class="text-primary fw-semibold text-decoration-none">
-                                <i class="bi bi-envelope me-1"></i><?php echo htmlspecialchars($selEmail); ?>
-                            </a>
+                            <?php echo renderMaskedEmailButton($selEmail, $selName); ?>
                         </div>
                     <?php endif; ?>
                     <?php if ($selDelhiAddr !== ''): ?>
