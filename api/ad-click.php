@@ -17,7 +17,7 @@ if ($adId <= 0) {
 
 try {
     $pdo = Database::getConnection();
-    $stmt = $pdo->prepare("SELECT `id`, `client_name`, `contact_phone` FROM `advertisements` WHERE `id` = ? LIMIT 1");
+    $stmt = $pdo->prepare("SELECT `id`, `client_name`, `contact_phone`, `website_url` FROM `advertisements` WHERE `id` = ? LIMIT 1");
     $stmt->execute([$adId]);
     $ad = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -27,6 +27,12 @@ try {
             'page_type'      => $pageType,
             'target_context' => $targetCtx,
         ], 'click');
+
+        $websiteUrl = trim((string)($ad['website_url'] ?? ''));
+        if ($websiteUrl !== '' && preg_match('#^https?://#i', $websiteUrl)) {
+            header("Location: " . $websiteUrl);
+            exit;
+        }
 
         $digits = preg_replace('/[^0-9]/', '', (string)($ad['contact_phone'] ?? ''));
         if (strlen($digits) === 10) {

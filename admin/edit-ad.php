@@ -44,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $target_entity = sanitize($_POST['target_entity'] ?? '');
     $amount = (float)($_POST['amount'] ?? 0);
     $banner_url = sanitize($_POST['banner_url'] ?? '');
+    $website_url = sanitize($_POST['website_url'] ?? '');
     $status = sanitize($_POST['status'] ?? 'PENDING');
     $raw_start = trim((string)($_POST['start_date'] ?? ''));
     $raw_end = trim((string)($_POST['end_date'] ?? ''));
@@ -75,9 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Client Name and Contact Phone are required.";
     } elseif ($conn) {
         if ($isEditing) {
-            $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
+            $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `website_url`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
             if ($stmt) {
-                $stmt->bind_param("sssssdssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $status, $start_date, $end_date, $id);
+                $stmt->bind_param("sssssdsssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $status, $start_date, $end_date, $id);
                 if ($stmt->execute()) {
                     $message = "Ad campaign updated successfully!";
                 } else {
@@ -85,9 +86,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            $stmt = $conn->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `status`, `start_date`, `end_date`) VALUES (?,?,?,?,?,?,?,?,?,?)");
+            $stmt = $conn->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `status`, `start_date`, `end_date`) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
             if ($stmt) {
-                $stmt->bind_param("sssssdssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $status, $start_date, $end_date);
+                $stmt->bind_param("sssssdsssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $status, $start_date, $end_date);
                 if ($stmt->execute()) {
                     $id = $stmt->insert_id;
                     $isEditing = true;
@@ -103,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'product_type' => $product_type, 'client_name' => $client_name,
         'contact_phone' => $contact_phone, 'contact_email' => $contact_email,
         'target_entity' => $target_entity, 'amount' => $amount,
-        'banner_url' => $banner_url, 'status' => $status,
+        'banner_url' => $banner_url, 'website_url' => $website_url, 'status' => $status,
         'start_date' => $start_date, 'end_date' => $end_date
     ]);
 }
@@ -247,6 +248,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Or Creative URL</label>
                                 <input type="text" name="banner_url" class="form-control form-control-sm" value="<?php echo htmlspecialchars($ad['banner_url'] ?? ''); ?>">
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Destination / Website URL</label>
+                                <input type="url" name="website_url" class="form-control form-control-sm" value="<?php echo htmlspecialchars($ad['website_url'] ?? ''); ?>" placeholder="https://apprise.morg.in">
                             </div>
                         </div>
                     </div>

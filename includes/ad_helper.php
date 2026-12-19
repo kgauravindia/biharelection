@@ -29,6 +29,32 @@ if (!function_exists('ensureAdTrackingTables')) {
                 INDEX `idx_page_type` (`page_type`),
                 INDEX `idx_created_at` (`created_at`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+            $colChk = $pdo->query("SHOW COLUMNS FROM `advertisements` LIKE 'website_url'");
+            if ($colChk && $colChk->rowCount() === 0) {
+                $pdo->exec("ALTER TABLE `advertisements` ADD COLUMN `website_url` VARCHAR(255) DEFAULT NULL AFTER `banner_url`");
+            }
+
+            // Seed first advertisement for https://apprise.morg.in if not already present
+            $appriseChk = $pdo->query("SELECT `id`, `banner_url` FROM `advertisements` WHERE `website_url` LIKE '%apprise.morg.in%' OR `client_name` LIKE '%APPRISE%' LIMIT 1");
+            $appriseRow = $appriseChk ? $appriseChk->fetch(PDO::FETCH_ASSOC) : null;
+            if (!$appriseRow) {
+                $stmtSeed = $pdo->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `status`, `start_date`, `end_date`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 YEAR))");
+                $stmtSeed->execute([
+                    'Statewide Header / Homepage Banner (1 Month)',
+                    'APPRISE ERP — Offerplant Technologies',
+                    '9431400000',
+                    'info@apprise.morg.in',
+                    'All Bihar (Education & Training ERP)',
+                    15000.00,
+                    'uploads/ads/apprise-erp-banner.jpg',
+                    'https://apprise.morg.in'
+                ]);
+            } elseif (empty($appriseRow['banner_url'])) {
+                $pdo->prepare("UPDATE `advertisements` SET `banner_url` = 'uploads/ads/apprise-erp-banner.jpg' WHERE `id` = ?")
+                    ->execute([(int)$appriseRow['id']]);
+            }
         } catch (Throwable $e) {
             // Ignore table creation errors on read-only fallback
         }
@@ -117,6 +143,7 @@ if (!function_exists('getMatchingActiveAd')) {
     function getMatchingActiveAd(PDO $pdo, string $pageType, string $targetContext): ?array
     {
         try {
+            ensureAdTrackingTables($pdo);
             $stmt = $pdo->query("
                 SELECT * FROM `advertisements`
                 WHERE `status` = 'ACTIVE'
@@ -301,9 +328,13 @@ if (!function_exists('renderSponsoredBanner')) {
             $productType = htmlspecialchars((string)($ad['product_type'] ?? ''), ENT_QUOTES, 'UTF-8');
             $targetEntity = htmlspecialchars((string)($ad['target_entity'] ?: 'Bihar'), ENT_QUOTES, 'UTF-8');
             $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
+            $websiteUrl = trim((string)($ad['website_url'] ?? ''));
             $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
             $sponsoredLabel = $isHindi ? 'प्रायोजित विज्ञापन' : 'Sponsored';
-            $contactLabel = $isHindi ? 'संपर्क करें' : 'Contact / WhatsApp';
+            $contactLabel = $websiteUrl !== ''
+                ? ($isHindi ? 'वेबसाइट देखें' : 'Visit Website')
+                : ($isHindi ? 'संपर्क करें' : 'Contact / WhatsApp');
+            $btnIcon = $websiteUrl !== '' ? 'bi-box-arrow-up-right' : 'bi-whatsapp';
             $advertiseHereUrl = $isHindi ? SITE_URL . '/hindi/advertise' : SITE_URL . '/advertise';
             $advertiseHereLabel = $isHindi ? 'यहाँ विज्ञापन दें' : 'Advertise Here';
             ?>
@@ -330,12 +361,14 @@ if (!function_exists('renderSponsoredBanner')) {
                                         <?php echo $clientName; ?>
                                         <span class="badge bg-primary bg-opacity-10 text-primary ms-1 fw-semibold" style="font-size: 0.72rem;"><?php echo $targetEntity; ?></span>
                                     </div>
-                                    <div class="text-muted" style="font-size: 0.78rem;"><?php echo $productType; ?></div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">
+                                        <?php echo $websiteUrl !== '' ? htmlspecialchars(parse_url($websiteUrl, PHP_URL_HOST) ?: $websiteUrl) . ' &bull; ' : ''; ?><?php echo $productType; ?>
+                                    </div>
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <a href="<?php echo htmlspecialchars($clickUrl); ?>" target="_blank" rel="noopener sponsored" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">
-                                    <i class="bi bi-whatsapp me-1"></i><?php echo $contactLabel; ?>
+                                    <i class="bi <?php echo $btnIcon; ?> me-1"></i><?php echo $contactLabel; ?>
                                 </a>
                                 <a href="<?php echo htmlspecialchars($advertiseHereUrl); ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" style="font-size: 0.75rem;">
                                     <?php echo $advertiseHereLabel; ?>
