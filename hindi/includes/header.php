@@ -395,3 +395,7 @@ $activeNav = $activeNav ?? 'home';
             </div>
         </div>
     </header>
+<?php
+require_once __DIR__ . '/../../includes/ad_helper.php';
+renderSponsoredBanner(true);
+?>

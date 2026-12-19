@@ -496,18 +496,38 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="col-6 col-sm-3"><div class="p-2 rounded-3 bg-light border"><div class="fw-bold text-warning text-dark">₹14,999</div><div class="text-muted" style="font-size:0.72rem;">VIP सांसद/विधायक</div></div></div>
                         <div class="col-6 col-sm-3"><div class="p-2 rounded-3 bg-light border"><div class="fw-bold text-danger">₹15,000</div><div class="text-muted" style="font-size:0.72rem;">राज्यव्यापी (1 माह)</div></div></div>
                     </div>
-                    <?php if (!empty($userAds)): ?>
+                    <?php if (!empty($userAds)):
+                        require_once __DIR__ . '/../includes/ad_helper.php';
+                    ?>
                         <div class="small fw-bold text-muted text-uppercase mb-2">आपके विज्ञापन अभियान</div>
                         <div class="list-group list-group-flush">
-                            <?php foreach ($userAds as $ua): ?>
-                                <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <div class="fw-bold text-navy small"><?php echo htmlspecialchars($ua['product_type']); ?></div>
-                                        <div class="text-muted" style="font-size:0.75rem;"><?php echo htmlspecialchars($ua['target_entity'] ?? ''); ?> &bull; ₹<?php echo number_format((float)$ua['amount']); ?></div>
+                            <?php foreach ($userAds as $ua):
+                                $uaStats = getAdAnalytics($pdoDash, (int)$ua['id']);
+                                $uaPages = array_slice($uaStats['by_page'], 0, 3);
+                            ?>
+                                <div class="list-group-item px-0 py-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-bold text-navy small"><?php echo htmlspecialchars($ua['product_type']); ?></div>
+                                            <div class="text-muted" style="font-size:0.75rem;">
+                                                <?php echo htmlspecialchars($ua['target_entity'] ?? ''); ?> &bull; ₹<?php echo number_format((float)$ua['amount']); ?>
+                                                &bull; <strong class="text-primary"><?php echo number_format($uaStats['total_views']); ?> बार देखा गया</strong>
+                                                &bull; <strong class="text-success"><?php echo number_format($uaStats['total_clicks']); ?> क्लिक</strong>
+                                            </div>
+                                        </div>
+                                        <span class="badge <?php echo ($ua['status'] ?? '') === 'ACTIVE' ? 'bg-success' : 'bg-warning text-dark'; ?> rounded-pill">
+                                            <?php echo htmlspecialchars($ua['status'] ?? 'PENDING'); ?>
+                                        </span>
                                     </div>
-                                    <span class="badge <?php echo ($ua['status'] ?? '') === 'ACTIVE' ? 'bg-success' : 'bg-warning text-dark'; ?> rounded-pill">
-                                        <?php echo htmlspecialchars($ua['status'] ?? 'PENDING'); ?>
-                                    </span>
+                                    <?php if (!empty($uaPages)): ?>
+                                        <div class="mt-1 d-flex flex-wrap gap-1">
+                                            <?php foreach ($uaPages as $up): ?>
+                                                <span class="badge bg-light text-dark border fw-normal" style="font-size:0.68rem;">
+                                                    <?php echo htmlspecialchars($up['page_url']); ?> (<?php echo (int)$up['views']; ?>)
+                                                </span>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>

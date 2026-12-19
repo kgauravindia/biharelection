@@ -42,8 +42,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount = (float)($_POST['amount'] ?? 0);
     $banner_url = sanitize($_POST['banner_url'] ?? '');
     $status = sanitize($_POST['status'] ?? 'PENDING');
-    $start_date = sanitize($_POST['start_date'] ?? date('Y-m-d'));
-    $end_date = sanitize($_POST['end_date'] ?? date('Y-m-d', strtotime('+30 days')));
+    $raw_start = trim((string)($_POST['start_date'] ?? ''));
+    $raw_end = trim((string)($_POST['end_date'] ?? ''));
+    $start_date = sanitize($raw_start !== '' ? $raw_start : date('Y-m-d'));
+    $end_date = sanitize($raw_end !== '' ? $raw_end : date('Y-m-d', strtotime('+30 days')));
 
     // Handle banner file upload
     if (isset($_FILES['banner_file']) && ($_FILES['banner_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
@@ -269,6 +271,93 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
         </form>
+
+        <?php if ($id > 0 && class_exists('Database')):
+            require_once __DIR__ . '/../includes/ad_helper.php';
+            $adStats = getAdAnalytics(Database::getConnection(), $id);
+        ?>
+        <div class="section-card mt-4">
+            <div class="section-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-chart-line me-2 text-success"></i> Ad Performance: Where &amp; How Many Times Seen</h6>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-primary">Total Views: <?php echo number_format($adStats['total_views']); ?></span>
+                    <span class="badge bg-info text-dark">Today: <?php echo number_format($adStats['today_views']); ?></span>
+                    <span class="badge bg-secondary">Unique Visitors: <?php echo number_format($adStats['unique_ips']); ?></span>
+                    <span class="badge bg-success">Clicks: <?php echo number_format($adStats['total_clicks']); ?></span>
+                </div>
+            </div>
+            <div class="section-card-body">
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <h6 class="small fw-bold text-uppercase text-muted mb-2">Pages Where This Ad Was Shown</h6>
+                        <?php if (!empty($adStats['by_page'])): ?>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Page URL</th>
+                                            <th>Section</th>
+                                            <th>Target / District</th>
+                                            <th class="text-end">Views</th>
+                                            <th class="text-end">Last Seen</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($adStats['by_page'] as $pg): ?>
+                                        <tr>
+                                            <td><code class="small"><?php echo htmlspecialchars($pg['page_url']); ?></code></td>
+                                            <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($pg['page_type']); ?></span></td>
+                                            <td class="small text-muted"><?php echo htmlspecialchars($pg['target_context'] ?: '—'); ?></td>
+                                            <td class="text-end fw-bold"><?php echo number_format((int)$pg['views']); ?></td>
+                                            <td class="text-end small text-muted"><?php echo date('d M, H:i', strtotime($pg['last_seen'])); ?></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php else: ?>
+                            <p class="text-muted small mb-0">No impressions recorded yet. Once this ad is <strong>ACTIVE</strong> and within its validity dates, every page view is logged here.</p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="col-lg-5">
+                        <h6 class="small fw-bold text-uppercase text-muted mb-2">Recent Impressions &amp; Clicks</h6>
+                        <?php if (!empty($adStats['recent_logs'])): ?>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Page</th>
+                                            <th>Viewer IP</th>
+                                            <th class="text-end">Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($adStats['recent_logs'] as $lg): ?>
+                                        <tr>
+                                            <td>
+                                                <?php if ($lg['event_type'] === 'click'): ?>
+                                                    <span class="badge bg-success">CLICK</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-primary bg-opacity-75">VIEW</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="small text-truncate" style="max-width: 140px;" title="<?php echo htmlspecialchars($lg['page_url']); ?>"><?php echo htmlspecialchars($lg['page_url']); ?></td>
+                                            <td class="small font-monospace text-muted"><?php echo htmlspecialchars($lg['viewer_ip'] ?: '—'); ?></td>
+                                            <td class="text-end small text-muted"><?php echo date('d M, H:i', strtotime($lg['created_at'])); ?></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php else: ?>
+                            <p class="text-muted small mb-0">No recent activity yet.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
     </main>
 

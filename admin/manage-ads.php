@@ -67,6 +67,32 @@ if ($conn) {
             }
         }
     }
+    $adViewsByAdId = [];
+    $adTopPagesByAdId = [];
+    $impCheck = $conn->query("SHOW TABLES LIKE 'ad_impressions'");
+    if ($impCheck && $impCheck->num_rows > 0) {
+        $vr = $conn->query("SELECT `ad_id`,
+            SUM(CASE WHEN `event_type`='view' THEN 1 ELSE 0 END) AS total_views,
+            SUM(CASE WHEN `event_type`='click' THEN 1 ELSE 0 END) AS total_clicks
+            FROM `ad_impressions` GROUP BY `ad_id`");
+        if ($vr) {
+            while ($vrow = $vr->fetch_assoc()) {
+                $adViewsByAdId[(int)$vrow['ad_id']] = $vrow;
+            }
+        }
+        $pr2 = $conn->query("SELECT `ad_id`, `page_url`, COUNT(*) AS c FROM `ad_impressions` WHERE `event_type`='view' GROUP BY `ad_id`, `page_url` ORDER BY c DESC");
+        if ($pr2) {
+            while ($prow2 = $pr2->fetch_assoc()) {
+                $aid2 = (int)$prow2['ad_id'];
+                if (!isset($adTopPagesByAdId[$aid2])) {
+                    $adTopPagesByAdId[$aid2] = [];
+                }
+                if (count($adTopPagesByAdId[$aid2]) < 3) {
+                    $adTopPagesByAdId[$aid2][] = $prow2['page_url'] . ' (' . (int)$prow2['c'] . ')';
+                }
+            }
+        }
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -157,6 +183,7 @@ if ($conn) {
                             <th>Package / Placement</th>
                             <th>Target Entity (AC/District)</th>
                             <th>Amount</th>
+                            <th>Views &amp; Where Seen</th>
                             <th>Campaign Validity</th>
                             <th>Status</th>
                             <th class="text-end">Actions</th>
@@ -191,6 +218,23 @@ if ($conn) {
                                             <?php endif; ?>
                                         <?php else: ?>
                                             <div class="text-muted" style="font-size: 0.72rem;">Manual / Pending Pay</div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php
+                                        $vInfo = $adViewsByAdId[(int)$ad['id']] ?? ['total_views' => 0, 'total_clicks' => 0];
+                                        $topPgs = $adTopPagesByAdId[(int)$ad['id']] ?? [];
+                                        ?>
+                                        <div class="small fw-bold text-primary">
+                                            <i class="fas fa-eye me-1"></i><?php echo number_format((int)$vInfo['total_views']); ?> views
+                                            <span class="text-success ms-1"><i class="fas fa-mouse-pointer me-1"></i><?php echo number_format((int)$vInfo['total_clicks']); ?></span>
+                                        </div>
+                                        <?php if (!empty($topPgs)): ?>
+                                            <div class="text-muted" style="font-size: 0.7rem; max-width: 210px;" title="<?php echo htmlspecialchars(implode(', ', $topPgs)); ?>">
+                                                <?php echo htmlspecialchars(implode(', ', $topPgs)); ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="text-muted" style="font-size: 0.7rem;">Not seen yet</div>
                                         <?php endif; ?>
                                     </td>
                                     <td>

@@ -1272,5 +1272,23 @@ CREATE TABLE IF NOT EXISTS `census_towns_1991` (
   INDEX (`population`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 28. Advertisement Impressions & Clicks Tracking
+CREATE TABLE IF NOT EXISTS `ad_impressions` (
+  `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+  `ad_id` INT NOT NULL,
+  `event_type` VARCHAR(20) NOT NULL DEFAULT 'view',
+  `page_url` VARCHAR(255) NOT NULL,
+  `page_type` VARCHAR(60) NOT NULL DEFAULT 'general',
+  `target_context` VARCHAR(150) DEFAULT NULL,
+  `viewer_ip` VARCHAR(45) DEFAULT NULL,
+  `user_agent` VARCHAR(255) DEFAULT NULL,
+  `referer` VARCHAR(255) DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_ad_id` (`ad_id`),
+  INDEX `idx_event_type` (`event_type`),
+  INDEX `idx_page_type` (`page_type`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
