@@ -7,6 +7,9 @@ $districts = DataProvider::getDistricts();
 usort($districts, fn($a, $b) => strcmp($a['name'] ?? '', $b['name'] ?? ''));
 
 $selectedDistrict = trim((string)($_GET['district'] ?? ''));
+if ($selectedDistrict === '' && !empty($districts)) {
+    $selectedDistrict = $districts[0]['slug'] ?? slugify($districts[0]['name'] ?? '');
+}
 $selectedBlock = trim((string)($_GET['block'] ?? ''));
 $selectedPanchayat = trim((string)($_GET['panchayat'] ?? ''));
 $searchQuery = trim((string)($_GET['q'] ?? ''));
@@ -243,8 +246,7 @@ require_once __DIR__ . '/header.php';
             </div>
             <div class="col-6 col-md-3 col-lg-2">
                 <label class="form-label small fw-bold text-muted text-uppercase">District</label>
-                <select name="district" class="form-select" onchange="this.form.submit()">
-                    <option value="">All 38 Districts</option>
+                <select name="district" class="form-select" onchange="if(this.form.block){this.form.block.value='';} this.form.submit();">
                     <?php foreach ($districts as $d):
                         $dSlug = $d['slug'] ?? slugify($d['name'] ?? '');
                     ?>
