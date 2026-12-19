@@ -5,13 +5,42 @@ requireAdmin();
 $conn = getAdminDB();
 $message = '';
 $error = '';
+$username = $_SESSION['admin_user'] ?? 'admin';
+$currentMobile = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($conn) {
+    $stMob = $conn->prepare("SELECT `mobile` FROM `admin_users` WHERE `username` = ? LIMIT 1");
+    if ($stMob) {
+        $stMob->bind_param("s", $username);
+        $stMob->execute();
+        $rMob = $stMob->get_result();
+        if ($rMob && ($rowMob = $rMob->fetch_assoc())) {
+            $currentMobile = (string)($rowMob['mobile'] ?? '');
+        }
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_mobile') {
+    $rawMob = preg_replace('/[^0-9]/', '', (string)($_POST['mobile'] ?? ''));
+    $mob10 = strlen($rawMob) >= 10 ? substr($rawMob, -10) : '';
+    if (strlen($mob10) !== 10) {
+        $error = "Please enter a valid 10-digit mobile number.";
+    } elseif ($conn) {
+        $updMob = $conn->prepare("UPDATE `admin_users` SET `mobile` = ? WHERE `username` = ?");
+        if ($updMob) {
+            $updMob->bind_param("ss", $mob10, $username);
+            if ($updMob->execute()) {
+                $currentMobile = $mob10;
+                $message = "Recovery mobile number updated successfully!";
+            } else {
+                $error = "Failed to update recovery mobile number.";
+            }
+        }
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $current_pwd = $_POST['current_password'] ?? '';
     $new_pwd = $_POST['new_password'] ?? '';
     $confirm_pwd = $_POST['confirm_password'] ?? '';
-
-    $username = $_SESSION['admin_user'] ?? 'admin';
 
     if (empty($new_pwd) || empty($current_pwd)) {
         $error = "Please provide all password fields.";
@@ -114,6 +143,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </div>
                             <button type="submit" class="btn btn-danger w-100 fw-bold py-2 rounded-3 shadow-sm">
                                 <i class="fas fa-shield-alt me-2"></i> Save New Password
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-5 mt-4 mt-md-0">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-sms me-2 text-primary"></i> SMS Recovery Mobile</h6>
+                    </div>
+                    <div class="section-card-body">
+                        <form method="POST" action="">
+                            <input type="hidden" name="action" value="update_mobile">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted text-uppercase">10-Digit Mobile Number *</label>
+                                <input type="text" name="mobile" class="form-control" maxlength="10" pattern="[0-9]{10}" value="<?php echo htmlspecialchars($currentMobile); ?>" required placeholder="e.g. 9876543210">
+                                <div class="form-text small text-muted">Used to receive 6-digit SMS OTP for admin password reset.</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold py-2 rounded-3 shadow-sm">
+                                <i class="fas fa-mobile-screen-button me-2"></i> Save Recovery Mobile
                             </button>
                         </form>
                     </div>

@@ -61,11 +61,25 @@ function initAdminTables($conn) {
         `password` VARCHAR(255) NOT NULL,
         `name` VARCHAR(150) NOT NULL,
         `email` VARCHAR(150) DEFAULT NULL,
+        `mobile` VARCHAR(20) DEFAULT NULL,
+        `reset_otp` VARCHAR(255) DEFAULT NULL,
+        `reset_otp_expiry` DATETIME DEFAULT NULL,
         `role` VARCHAR(50) DEFAULT 'admin',
         `status` VARCHAR(20) DEFAULT 'ACTIVE',
         `last_login` DATETIME DEFAULT NULL,
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    foreach ([
+        'mobile' => "VARCHAR(20) DEFAULT NULL AFTER `email`",
+        'reset_otp' => "VARCHAR(255) DEFAULT NULL AFTER `mobile`",
+        'reset_otp_expiry' => "DATETIME DEFAULT NULL AFTER `reset_otp`",
+    ] as $colName => $colDef) {
+        $chkCol = $conn->query("SHOW COLUMNS FROM `admin_users` LIKE '{$colName}'");
+        if ($chkCol && $chkCol->num_rows === 0) {
+            @$conn->query("ALTER TABLE `admin_users` ADD COLUMN `{$colName}` {$colDef}");
+        }
+    }
 
     // Check if default admin exists
     $chk = $conn->query("SELECT id FROM `admin_users` WHERE `username` = 'admin'");

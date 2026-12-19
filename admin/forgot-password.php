@@ -1,38 +1,127 @@
 <?php
 require_once __DIR__ . '/auth_check.php';
+require_once __DIR__ . '/../includes/sms_helper.php';
 
 $error = '';
 $success = '';
 $step = $_GET['step'] ?? 'request';
+$maskedMobile = '';
+$resetUserId = (int)($_SESSION['admin_reset_uid'] ?? 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
-    
+    $conn = getAdminDB();
+
     if ($action === 'request_reset') {
-        $identifier = sanitize($_POST['identifier'] ?? '');
-        if (empty($identifier)) {
-            $error = "Please enter your admin username or registered email.";
+        $identifier = trim((string)($_POST['identifier'] ?? ''));
+        if ($identifier === '') {
+            $error = "Please enter your admin username, email, or registered mobile number.";
+        } elseif (!$conn) {
+            $error = "Database connection unavailable.";
         } else {
-            $conn = getAdminDB();
+            $digits = preg_replace('/[^0-9]/', '', $identifier);
+            $last10 = strlen($digits) >= 10 ? substr($digits, -10) : '';
             $userFound = null;
-            if ($conn) {
-                $stmt = $conn->prepare("SELECT * FROM `admin_users` WHERE (`username` = ? OR `email` = ?) AND `status` = 'ACTIVE' LIMIT 1");
+
+            if ($last10 !== '') {
+                $likeMobile = '%' . $last10;
+                $stmt = $conn->prepare("SELECT * FROM `admin_users` WHERE (`username` = ? OR `email` = ? OR `mobile` LIKE ?) AND (`status` = 'ACTIVE' OR `status` IS NULL OR `status` = '') LIMIT 1");
+                if ($stmt) {
+                    $stmt->bind_param("sss", $identifier, $identifier, $likeMobile);
+                }
+            } else {
+                $stmt = $conn->prepare("SELECT * FROM `admin_users` WHERE (`username` = ? OR `email` = ?) AND (`status` = 'ACTIVE' OR `status` IS NULL OR `status` = '') LIMIT 1");
                 if ($stmt) {
                     $stmt->bind_param("ss", $identifier, $identifier);
-                    $stmt->execute();
-                    $res = $stmt->get_result();
-                    if ($res && $res->num_rows === 1) {
-                        $userFound = $res->fetch_assoc();
-                    }
                 }
             }
 
-            if ($userFound || $identifier === 'admin') {
-                // In production, dispatch secure recovery email or SMS
-                $success = "Password reset instructions and verification code have been dispatched to the registered administrator contact.";
-                $step = 'sent';
-            } else {
+            if (!empty($stmt)) {
+                $stmt->execute();
+                $res = $stmt->get_result();
+                if ($res && $res->num_rows === 1) {
+                    $userFound = $res->fetch_assoc();
+                }
+            }
+
+            if (!$userFound) {
                 $error = "No active administrator account found matching those details.";
+            } else {
+                $rawMobile = preg_replace('/[^0-9]/', '', (string)($userFound['mobile'] ?? ''));
+                $mobile10 = strlen($rawMobile) >= 10 ? substr($rawMobile, -10) : '';
+                if ($mobile10 === '') {
+                    $error = "No recovery mobile number is registered on this admin account. Please add a mobile number in admin_users or Account Security.";
+                } else {
+                    $otp = (string)random_int(100000, 999999);
+                    $otpHash = password_hash($otp, PASSWORD_DEFAULT);
+                    $uid = (int)$userFound['id'];
+                    $upd = $conn->prepare("UPDATE `admin_users` SET `reset_otp` = ?, `reset_otp_expiry` = DATE_ADD(NOW(), INTERVAL 10 MINUTE) WHERE `id` = ?");
+                    if ($upd) {
+                        $upd->bind_param("si", $otpHash, $uid);
+                        $upd->execute();
+                    }
+
+                    $adminName = !empty($userFound['name']) ? $userFound['name'] : $userFound['username'];
+                    $smsRes = sendOTP($mobile10, $adminName, $otp);
+
+                    if (!empty($smsRes['status']) || !empty($smsRes['response'])) {
+                        $_SESSION['admin_reset_uid'] = $uid;
+                        $resetUserId = $uid;
+                        $maskedMobile = '******' . substr($mobile10, -4);
+                        $success = "A 6-digit verification OTP has been sent via SMS to {$maskedMobile} (valid for 10 minutes).";
+                        $step = 'verify';
+                    } else {
+                        $error = "Failed to dispatch SMS OTP. Please verify SMS gateway settings.";
+                    }
+                }
+            }
+        }
+    } elseif ($action === 'verify_reset') {
+        $step = 'verify';
+        $otpInput = trim((string)($_POST['otp'] ?? ''));
+        $newPwd = (string)($_POST['new_password'] ?? '');
+        $confirmPwd = (string)($_POST['confirm_password'] ?? '');
+        $resetUserId = (int)($_SESSION['admin_reset_uid'] ?? ($_POST['reset_uid'] ?? 0));
+
+        if ($resetUserId <= 0 || !$conn) {
+            $error = "Reset session expired. Please request a new SMS OTP.";
+            $step = 'request';
+        } elseif ($otpInput === '' || $newPwd === '' || $confirmPwd === '') {
+            $error = "Please enter the SMS OTP and both password fields.";
+        } elseif ($newPwd !== $confirmPwd) {
+            $error = "New password and confirmation do not match.";
+        } elseif (strlen($newPwd) < 6) {
+            $error = "New password must be at least 6 characters long.";
+        } else {
+            $stmt = $conn->prepare("SELECT `id`, `reset_otp`, `reset_otp_expiry` FROM `admin_users` WHERE `id` = ? AND (`status` = 'ACTIVE' OR `status` IS NULL OR `status` = '') LIMIT 1");
+            if ($stmt) {
+                $stmt->bind_param("i", $resetUserId);
+                $stmt->execute();
+                $res = $stmt->get_result();
+                $u = ($res && $res->num_rows === 1) ? $res->fetch_assoc() : null;
+
+                if (!$u || empty($u['reset_otp']) || empty($u['reset_otp_expiry'])) {
+                    $error = "No active OTP request found. Please request a new SMS OTP.";
+                    $step = 'request';
+                } elseif (strtotime($u['reset_otp_expiry']) < time()) {
+                    $error = "This SMS OTP has expired. Please request a new one.";
+                    $step = 'request';
+                } elseif (!password_verify($otpInput, $u['reset_otp'])) {
+                    $error = "Invalid SMS OTP. Please check your phone and try again.";
+                } else {
+                    $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
+                    $upd = $conn->prepare("UPDATE `admin_users` SET `password` = ?, `reset_otp` = NULL, `reset_otp_expiry` = NULL WHERE `id` = ?");
+                    if ($upd) {
+                        $upd->bind_param("si", $newHash, $resetUserId);
+                        if ($upd->execute()) {
+                            unset($_SESSION['admin_reset_uid']);
+                            $success = "Your admin password has been reset successfully. You can now sign in.";
+                            $step = 'done';
+                        } else {
+                            $error = "Database error while updating password.";
+                        }
+                    }
+                }
             }
         }
     }
@@ -126,11 +215,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <?php if ($step === 'sent'): ?>
+        <?php if ($step === 'done'): ?>
             <div class="text-center py-3">
-                <p class="text-muted small mb-4">Please check your inbox or mobile device for instructions to securely reset your credentials.</p>
                 <a href="login.php" class="btn btn-primary rounded-3 w-100 fw-bold py-2">
-                    <i class="fas fa-arrow-left me-1"></i> Back to Admin Sign In
+                    <i class="fas fa-arrow-left me-1"></i> Sign In to Admin Panel
+                </a>
+            </div>
+        <?php elseif ($step === 'verify'): ?>
+            <form method="POST" action="forgot-password.php">
+                <input type="hidden" name="action" value="verify_reset">
+                <input type="hidden" name="reset_uid" value="<?php echo (int)$resetUserId; ?>">
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">6-Digit SMS OTP</label>
+                    <input type="text" name="otp" class="form-control" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit OTP" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">New Password</label>
+                    <input type="password" name="new_password" class="form-control" minlength="6" placeholder="Minimum 6 characters" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control" minlength="6" placeholder="Repeat new password" required>
+                </div>
+
+                <button type="submit" class="btn btn-reset mb-3">
+                    <i class="fas fa-key me-2"></i> Verify OTP &amp; Reset Password
+                </button>
+            </form>
+            <div class="text-center mt-2">
+                <a href="forgot-password.php" class="text-decoration-none small text-muted">
+                    <i class="fas fa-redo me-1"></i> Request New OTP
                 </a>
             </div>
         <?php else: ?>
@@ -138,16 +253,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="hidden" name="action" value="request_reset">
                 
                 <div class="mb-4">
-                    <label class="form-label small fw-bold text-muted text-uppercase">Admin Username or Email</label>
+                    <label class="form-label small fw-bold text-muted text-uppercase">Admin Username, Email, or Mobile</label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-envelope text-muted"></i></span>
-                        <input type="text" name="identifier" class="form-control border-start-0" placeholder="admin or email@example.com" required autofocus>
+                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-mobile-screen-button text-muted"></i></span>
+                        <input type="text" name="identifier" class="form-control border-start-0" placeholder="admin, email, or 10-digit mobile" required autofocus>
                     </div>
-                    <div class="form-text small text-muted">Enter your registered admin identifier to receive password reset instructions.</div>
+                    <div class="form-text small text-muted">A 6-digit OTP will be sent via SMS to the registered admin mobile number.</div>
                 </div>
 
                 <button type="submit" class="btn btn-reset mb-3">
-                    <i class="fas fa-paper-plane me-2"></i> Send Reset Link
+                    <i class="fas fa-sms me-2"></i> Send SMS OTP
                 </button>
             </form>
 
