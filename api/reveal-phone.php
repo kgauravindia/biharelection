@@ -1,6 +1,9 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config.php';
+if (file_exists(__DIR__ . '/../includes/auth_helper.php')) {
+    require_once __DIR__ . '/../includes/auth_helper.php';
+}
 
 // Ensure session is active
 if (session_status() === PHP_SESSION_NONE) {
@@ -63,6 +66,17 @@ $alreadyRevealed = false;
 
 if ($pdo) {
     try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `phone_reveals` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `user_id` INT DEFAULT NULL,
+            `ip_address` VARCHAR(45) DEFAULT NULL,
+            `phone_number` VARCHAR(20) NOT NULL,
+            `target_name` VARCHAR(150) DEFAULT NULL,
+            `revealed_date` DATE NOT NULL,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX `idx_user_date` (`user_id`, `revealed_date`),
+            INDEX `idx_ip_date` (`ip_address`, `revealed_date`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         // Check if this specific number was already revealed by this user today
         if ($userId) {
             $stmtCheck = $pdo->prepare("SELECT id FROM phone_reveals WHERE user_id = :uid AND phone_number = :phone AND revealed_date = :dt LIMIT 1");

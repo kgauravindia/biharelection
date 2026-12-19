@@ -125,10 +125,124 @@ require_once __DIR__ . '/functions.php';
         </div>
     </footer>
 
+    <!-- Citizen Login Required Modal for Phone Number Access -->
+    <div class="modal fade" id="citizenLoginPhoneModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+                <div class="modal-header border-0 pb-0 bg-light">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center p-4 pt-2">
+                    <div class="rounded-circle bg-warning bg-opacity-15 text-warning p-3 d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                        <i class="bi bi-shield-lock-fill fs-1 text-warning"></i>
+                    </div>
+                    <h4 class="fw-bold text-navy font-heading mb-2">नागरिक लॉगिन आवश्यक है</h4>
+                    <p class="text-muted small mb-4">
+                        जनप्रतिनिधियों को स्पैम से बचाने के लिए, पूरा संपर्क नंबर देखने हेतु कृपया अपने निःशुल्क <strong>नागरिक खाते</strong> से लॉगिन करें।
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="<?php echo hindi_base_url('login'); ?>" id="modalLoginBtn" class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> नागरिक लॉगिन (OTP / पासवर्ड)
+                        </a>
+                        <a href="<?php echo hindi_base_url('register'); ?>" class="btn btn-outline-secondary rounded-pill fw-semibold">
+                            <i class="bi bi-person-plus me-1"></i> नया खाता बनाएं (निःशुल्क)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Phone Reveal Quota Limit (10/day) Modal -->
+    <div class="modal fade" id="phoneDailyLimitModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+                <div class="modal-header border-0 pb-0 bg-light">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center p-4 pt-2">
+                    <div class="rounded-circle bg-danger bg-opacity-10 text-danger p-3 d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                        <i class="bi bi-exclamation-octagon-fill fs-1 text-danger"></i>
+                    </div>
+                    <h4 class="fw-bold text-navy font-heading mb-2">दैनिक संपर्क सीमा पूरी हुई (10/10)</h4>
+                    <p class="text-muted small mb-3">
+                        प्रत्येक नागरिक खाता प्रतिदिन अधिकतम <strong>10 संपर्क नंबर</strong> देख सकता है। यह कोटा कल रात 12:00 बजे रीसेट होगा।
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="<?php echo hindi_base_url('dashboard'); ?>" class="btn btn-primary rounded-pill fw-bold">डैशबोर्ड में देखे गए नंबर देखें &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap 5.3 Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     
     <!-- Custom Platform Script -->
-    <script src="<?php echo SITE_URL; ?>/assets/js/app.js?v=<?php echo defined('APP_VERSION') ? APP_VERSION : '3.2'; ?>"></script>
+    <script src="<?php echo SITE_URL; ?>/assets/js/app.js?v=<?php echo defined('APP_VERSION') ? APP_VERSION : '3.3'; ?>"></script>
+
+    <script>
+    async function revealPhoneNumber(btn) {
+        if (!btn) return;
+        const phone = btn.getAttribute('data-phone');
+        const name = btn.getAttribute('data-name') || '';
+        if (!phone) return;
+
+        if (btn.classList.contains('btn-success')) {
+            window.location.href = 'tel:+91' + phone;
+            return;
+        }
+
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span><span class="small">जाँच हो रही है...</span>';
+
+        try {
+            const res = await fetch('<?php echo SITE_URL; ?>/api/reveal-phone.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: phone, name: name })
+            });
+            const data = await res.json();
+            btn.disabled = false;
+
+            if (data.success) {
+                const formatted = data.formatted_phone || ('+91 ' + phone);
+                const raw = data.raw_phone || phone;
+                btn.className = 'btn btn-sm btn-success rounded-pill px-2.5 py-0.5 small d-inline-flex align-items-center gap-1 reveal-phone-btn text-white shadow-sm';
+                btn.innerHTML = `<i class="bi bi-telephone-outbound-fill"></i><span class="phone-text font-monospace fw-bold">${formatted}</span>`;
+                btn.setAttribute('onclick', `window.location.href='tel:+91${raw}'`);
+                btn.setAttribute('title', `Call ${formatted} (${data.reveals_today}/10 used today)`);
+                document.querySelectorAll('.user-daily-reveal-counter').forEach(b => {
+                    b.innerText = data.reveals_today + '/10';
+                });
+            } else if (data.limit_reached) {
+                btn.innerHTML = originalHtml;
+                const limitModalEl = document.getElementById('phoneDailyLimitModal');
+                if (limitModalEl && window.bootstrap) {
+                    new bootstrap.Modal(limitModalEl).show();
+                } else {
+                    alert('दैनिक 10 नंबरों की सीमा पूरी हो गई है।');
+                }
+            } else if (data.require_login) {
+                btn.innerHTML = originalHtml;
+                const loginModalEl = document.getElementById('citizenLoginPhoneModal');
+                if (loginModalEl && window.bootstrap) {
+                    new bootstrap.Modal(loginModalEl).show();
+                } else {
+                    window.location.href = '<?php echo hindi_base_url('login'); ?>';
+                }
+            } else {
+                btn.innerHTML = originalHtml;
+                alert(data.message || 'संपर्क नंबर अभी उपलब्ध नहीं है।');
+            }
+        } catch (err) {
+            console.error('Error revealing phone:', err);
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    }
+    </script>
 </body>
 </html>
