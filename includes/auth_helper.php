@@ -493,15 +493,71 @@ function getUserByHandle($handle) {
 }
 
 /**
- * Increment profile view counter
+ * Increment profile view counter and log visitor details
  */
 function incrementUserProfileViews($userId) {
     $pdo = Database::getConnection();
-    if ($pdo && (int)$userId > 0) {
-        try {
-            $stmt = $pdo->prepare("UPDATE `users` SET `counter` = COALESCE(`counter`, 0) + 1 WHERE `id` = ?");
-            $stmt->execute([(int)$userId]);
-        } catch (Throwable $e) {}
+    $profileId = (int)$userId;
+    if (!$pdo || $profileId <= 0) return;
+
+    try {
+        $stmt = $pdo->prepare("UPDATE `users` SET `counter` = COALESCE(`counter`, 0) + 1 WHERE `id` = ?");
+        $stmt->execute([$profileId]);
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `profile_views` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `profile_user_id` INT NOT NULL,
+            `viewer_user_id` INT DEFAULT NULL,
+            `viewer_name` VARCHAR(150) DEFAULT NULL,
+            `viewer_role` VARCHAR(80) DEFAULT NULL,
+            `ip_address` VARCHAR(45) DEFAULT NULL,
+            `user_agent` VARCHAR(255) DEFAULT NULL,
+            `viewed_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX `idx_profile_views_user` (`profile_user_id`, `viewed_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $viewerId = !empty($_SESSION['public_user_id']) ? (int)$_SESSION['public_user_id'] : null;
+        $viewerName = $viewerId ? (string)($_SESSION['public_user_name'] ?? 'Registered Citizen') : 'Guest Visitor';
+        $viewerRole = $viewerId ? (string)($_SESSION['public_user_role'] ?? 'CITIZEN') : 'GUEST';
+        $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+        $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250);
+
+        // Skip logging if the user is viewing their own profile
+        if ($viewerId !== null && $viewerId === $profileId) {
+            return;
+        }
+
+        $ins = $pdo->prepare("INSERT INTO `profile_views` (`profile_user_id`, `viewer_user_id`, `viewer_name`, `viewer_role`, `ip_address`, `user_agent`) VALUES (?, ?, ?, ?, ?, ?)");
+        $ins->execute([$profileId, $viewerId, $viewerName, $viewerRole, $ip, $ua]);
+    } catch (Throwable $e) {
+        error_log("incrementUserProfileViews error: " . $e->getMessage());
+    }
+}
+
+/**
+ * Fetch recent visitors who viewed a user's public profile
+ */
+function getUserProfileVisitors($userId, $limit = 30) {
+    $pdo = Database::getConnection();
+    $profileId = (int)$userId;
+    if (!$pdo || $profileId <= 0) return [];
+
+    try {
+        $stmt = $pdo->prepare("
+            SELECT pv.*, u.full_name AS db_viewer_name, u.name AS db_viewer_alt_name,
+                   u.username_handle AS viewer_handle, u.role AS db_viewer_role, u.district AS viewer_district
+            FROM `profile_views` pv
+            LEFT JOIN `users` u ON u.id = pv.viewer_user_id
+            WHERE pv.profile_user_id = :pid
+            ORDER BY pv.id DESC
+            LIMIT :lim
+        ");
+        $stmt->bindValue(':pid', $profileId, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', (int)$limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    } catch (Throwable $e) {
+        return [];
     }
 }
 

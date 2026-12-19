@@ -21,6 +21,7 @@ $totalCount = count($allReveals);
 $dailyLimit = 10;
 $todayRemaining = max(0, $dailyLimit - $todayCount);
 $usagePercent = min(100, round(($todayCount / $dailyLimit) * 100));
+$profileVisitors = function_exists('getUserProfileVisitors') ? getUserProfileVisitors($userId, 25) : [];
 
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -45,9 +46,9 @@ require_once __DIR__ . '/includes/header.php';
                         <span class="badge bg-success bg-opacity-25 text-success border border-success fw-bold px-3 py-1">
                             <i class="bi bi-shield-check"></i> Mobile Verified
                         </span>
-                        <span class="badge bg-info bg-opacity-25 text-info border border-info fw-bold px-3 py-1">
+                        <a href="#profileVisitorsCard" class="badge bg-info bg-opacity-25 text-info border border-info fw-bold px-3 py-1 text-decoration-none">
                             <i class="bi bi-eye-fill"></i> <?php echo number_format($user['counter'] ?? 0); ?> Profile Views
-                        </span>
+                        </a>
                     </div>
                     <h1 class="display-6 fw-bold mb-1 font-heading text-white">
                         नमस्ते, <span class="text-warning" style="background: linear-gradient(135deg, #ffd166 0%, #ff9933 50%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 2px 10px rgba(255, 153, 51, 0.2);"><?php echo htmlspecialchars($displayName); ?></span>!
@@ -293,6 +294,66 @@ require_once __DIR__ . '/includes/header.php';
                     });
                 }
                 </script>
+
+                <!-- ========================================================= -->
+                <!-- PROFILE VISITORS (WHO VIEWED YOUR PROFILE)                -->
+                <!-- ========================================================= -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" id="profileVisitorsCard">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                        <div>
+                            <h5 class="fw-bold font-heading text-navy mb-0">
+                                <i class="bi bi-eye-fill text-info me-2"></i> आपकी प्रोफाइल किसने देखी
+                            </h5>
+                            <small class="text-muted">हाल ही में आपकी सार्वजनिक प्रोफाइल देखने वाले नागरिक और विज़िटर</small>
+                        </div>
+                        <span class="badge bg-info bg-opacity-15 text-dark fw-bold px-3 py-1.5 rounded-pill">
+                            <?php echo number_format($user['counter'] ?? 0); ?> कुल व्यूज़
+                        </span>
+                    </div>
+                    <?php if (!empty($profileVisitors)): ?>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($profileVisitors as $pv):
+                                $vName = $pv['db_viewer_name'] ?: ($pv['db_viewer_alt_name'] ?: ($pv['viewer_name'] ?: 'अतिथि विज़िटर'));
+                                $vRole = $pv['db_viewer_role'] ?: ($pv['viewer_role'] ?: 'GUEST');
+                                $vHandle = ltrim((string)($pv['viewer_handle'] ?? ''), '@');
+                                $vTime = !empty($pv['viewed_at']) ? date('d M Y, h:i A', strtotime($pv['viewed_at'])) : '';
+                                $isRegistered = !empty($pv['viewer_user_id']);
+                            ?>
+                                <div class="list-group-item px-0 py-2.5 d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-2.5">
+                                        <div class="rounded-circle <?php echo $isRegistered ? 'bg-primary bg-opacity-10 text-primary' : 'bg-light text-secondary'; ?> d-flex align-items-center justify-content-center fw-bold" style="width: 36px; height: 36px;">
+                                            <i class="bi <?php echo $isRegistered ? 'bi-person-check-fill' : 'bi-person'; ?>"></i>
+                                        </div>
+                                        <div>
+                                            <?php if ($isRegistered && $vHandle !== ''): ?>
+                                                <a href="<?php echo hindi_base_url('user/' . urlencode($vHandle)); ?>" class="fw-bold text-navy text-decoration-none hover-primary">
+                                                    <?php echo htmlspecialchars($vName); ?>
+                                                </a>
+                                            <?php else: ?>
+                                                <div class="fw-bold text-dark"><?php echo htmlspecialchars($vName); ?></div>
+                                            <?php endif; ?>
+                                            <div class="small text-muted">
+                                                <span class="badge bg-light text-dark border" style="font-size: 0.68rem;"><?php echo htmlspecialchars(strtoupper($vRole)); ?></span>
+                                                <?php if (!empty($pv['viewer_district'])): ?>
+                                                    &bull; <?php echo htmlspecialchars($pv['viewer_district']); ?>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted text-nowrap"><?php echo htmlspecialchars($vTime); ?></small>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="text-center py-4 bg-light rounded-3 border border-light">
+                            <i class="bi bi-people text-info fs-3 d-block mb-2"></i>
+                            <div class="fw-semibold text-dark small mb-1">अभी तक कोई विस्तृत विज़िटर लॉग नहीं है</div>
+                            <p class="text-muted small mb-0">
+                                <?php echo ((int)($user['counter'] ?? 0) > 0) ? 'पिछले व्यूज़ विज़िटर ट्रैकिंग शुरू होने से पहले के हैं। अब से नए विज़िटर यहाँ दिखाई देंगे।' : 'विज़िटर देखने के लिए अपना पब्लिक प्रोफाइल लिंक शेयर करें।'; ?>
+                            </p>
+                        </div>
+                    <?php endif; ?>
+                </div>
 
                 <!-- Quick Access Directories -->
                 <h4 class="h5 fw-bold mb-3 text-dark font-heading">
