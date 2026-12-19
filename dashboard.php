@@ -324,7 +324,7 @@ require_once __DIR__ . '/header.php';
                                 </div>
                                 <div>
                                     <h6 class="fw-bold mb-1">Lok Sabha &amp; Rajya Sabha (MP)</h6>
-                                    <p class="small text-muted mb-2">40 LS MPs &amp; 15 RS Members</p>
+                                    <p class="small text-muted mb-2">40 LS MPs &amp; 16 RS Members</p>
                                     <a href="mp.php" class="btn btn-sm btn-outline-dark rounded-pill fw-bold">Explore MPs &rarr;</a>
                                 </div>
                             </div>

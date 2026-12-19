@@ -2121,7 +2121,9 @@ function getUserPhoneReveals($userId, $limit = 100, $onlyToday = false) {
     if (!$pdo || empty($userId)) return [];
     try {
         if ($onlyToday) {
-            $stmt = $pdo->prepare("SELECT * FROM phone_reveals WHERE user_id = :uid AND revealed_date = CURDATE() ORDER BY id DESC LIMIT :lim");
+            $today = date('Y-m-d');
+            $stmt = $pdo->prepare("SELECT * FROM phone_reveals WHERE user_id = :uid AND revealed_date = :dt ORDER BY id DESC LIMIT :lim");
+            $stmt->bindValue(':dt', $today, PDO::PARAM_STR);
         } else {
             $stmt = $pdo->prepare("SELECT * FROM phone_reveals WHERE user_id = :uid ORDER BY id DESC LIMIT :lim");
         }
@@ -2142,8 +2144,9 @@ function getUserTodayRevealCount($userId) {
     $pdo = Database::getConnection();
     if (!$pdo || empty($userId)) return 0;
     try {
-        $stmt = $pdo->prepare("SELECT COUNT(DISTINCT phone_number) FROM phone_reveals WHERE user_id = :uid AND revealed_date = CURDATE()");
-        $stmt->execute([':uid' => (int)$userId]);
+        $today = date('Y-m-d');
+        $stmt = $pdo->prepare("SELECT COUNT(DISTINCT phone_number) FROM phone_reveals WHERE user_id = :uid AND revealed_date = :dt");
+        $stmt->execute([':uid' => (int)$userId, ':dt' => $today]);
         return intval($stmt->fetchColumn() ?: 0);
     } catch (Throwable $e) {
         return 0;

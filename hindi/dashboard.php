@@ -140,22 +140,22 @@ require_once __DIR__ . '/includes/header.php';
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <span class="badge bg-primary text-white fw-bold px-2.5 py-1 rounded-pill small">
-                                    <i class="bi bi-telephone-fill"></i> Unlocked Contacts
+                                    <i class="bi bi-telephone-fill"></i> अनलॉक संपर्क
                                 </span>
                             </div>
-                            <h4 class="fw-bold font-heading text-navy fs-5 mb-0">Representative Contacts You've Seen</h4>
+                            <h4 class="fw-bold font-heading text-navy fs-5 mb-0">आपके द्वारा देखे गए जनप्रतिनिधि संपर्क</h4>
                         </div>
 
                         <!-- Tab Switcher: Today's Seen vs All Seen -->
                         <ul class="nav nav-pills gap-1 bg-light p-1 rounded-pill border" id="seenContactsTab" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active rounded-pill px-3 py-1 small fw-bold" id="today-seen-tab" data-bs-toggle="pill" data-bs-target="#today-seen-pane" type="button" role="tab" aria-controls="today-seen-pane" aria-selected="true">
-                                    Today's Seen <span class="badge bg-primary rounded-pill ms-1"><?php echo $todayCount; ?></span>
+                                    आज देखे गए <span class="badge bg-primary rounded-pill ms-1"><?php echo $todayCount; ?></span>
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link rounded-pill px-3 py-1 small fw-bold" id="all-seen-tab" data-bs-toggle="pill" data-bs-target="#all-seen-pane" type="button" role="tab" aria-controls="all-seen-pane" aria-selected="false">
-                                    All Seen <span class="badge bg-secondary rounded-pill ms-1"><?php echo $totalCount; ?></span>
+                                    कुल देखे गए <span class="badge bg-secondary rounded-pill ms-1"><?php echo $totalCount; ?></span>
                                 </button>
                             </li>
                         </ul>
@@ -165,7 +165,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="mb-3">
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light border-end-0 rounded-start-pill ps-3"><i class="bi bi-search text-muted"></i></span>
-                            <input type="text" id="seenContactsSearchInput" class="form-control bg-light border-start-0 rounded-end-pill px-2" placeholder="Search by representative name, phone, or designation..." onkeyup="filterSeenContacts()">
+                            <input type="text" id="seenContactsSearchInput" class="form-control bg-light border-start-0 rounded-end-pill px-2" placeholder="जनप्रतिनिधि का नाम, फोन या पद से खोजें..." onkeyup="filterSeenContacts()">
                         </div>
                     </div>
 
@@ -179,14 +179,14 @@ require_once __DIR__ . '/includes/header.php';
                                     <div class="rounded-circle bg-primary bg-opacity-10 text-primary p-3 d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
                                         <i class="bi bi-telephone-x fs-3"></i>
                                     </div>
-                                    <h6 class="fw-bold text-dark mb-1">No Contacts Viewed Today</h6>
+                                    <h6 class="fw-bold text-dark mb-1">आज कोई संपर्क नहीं देखा गया</h6>
                                     <p class="text-muted small mb-3" style="max-width: 440px; margin: 0 auto;">
-                                        You haven't unmasked any representative contact numbers today. You have all <strong>10 views available</strong>.
+                                        आपने आज किसी जनप्रतिनिधि का संपर्क नंबर नहीं देखा है। आपके पास आज के <strong>10 व्यू उपलब्ध</strong> हैं।
                                     </p>
                                     <div class="d-flex justify-content-center flex-wrap gap-2">
-                                        <a href="mla.php" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">Browse MLAs</a>
-                                        <a href="mp.php" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold">Browse MPs</a>
-                                        <a href="<?php echo getPanchayatUrl(); ?>" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">Browse Panchayats</a>
+                                        <a href="mla.php" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">विधायक देखें</a>
+                                        <a href="mp.php" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold">सांसद देखें</a>
+                                        <a href="<?php echo getPanchayatUrl(); ?>" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">पंचायत देखें</a>
                                     </div>
                                 </div>
                             <?php else: ?>
@@ -204,7 +204,7 @@ require_once __DIR__ . '/includes/header.php';
                                                     </div>
                                                     <div>
                                                         <h6 class="fw-bold mb-0 text-navy">
-                                                            <?php echo htmlspecialchars($rev['target_name'] ?: 'Public Representative'); ?>
+                                                            <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
                                                         </h6>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap mt-0.5">
                                                             <span class="font-monospace fw-bold text-success small">+91 <?php echo htmlspecialchars($phoneClean); ?></span>
@@ -214,7 +214,7 @@ require_once __DIR__ . '/includes/header.php';
                                                 </div>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <a href="tel:+91<?php echo htmlspecialchars($phoneClean); ?>" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
-                                                        <i class="bi bi-telephone-outbound-fill"></i> Call
+                                                        <i class="bi bi-telephone-outbound-fill"></i> कॉल करें
                                                     </a>
                                                     <a href="https://wa.me/91<?php echo htmlspecialchars($phoneClean); ?>" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" title="WhatsApp Message">
                                                         <i class="bi bi-whatsapp"></i> WhatsApp
@@ -234,8 +234,8 @@ require_once __DIR__ . '/includes/header.php';
                                     <div class="rounded-circle bg-secondary bg-opacity-10 text-secondary p-3 d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
                                         <i class="bi bi-clock-history fs-3"></i>
                                     </div>
-                                    <h6 class="fw-bold text-dark mb-1">No Contact History Found</h6>
-                                    <p class="text-muted small mb-0">Your unlocked contact numbers will appear here permanently for quick access.</p>
+                                    <h6 class="fw-bold text-dark mb-1">कोई संपर्क इतिहास नहीं मिला</h6>
+                                    <p class="text-muted small mb-0">आपके द्वारा देखे गए संपर्क नंबर त्वरित एक्सेस के लिए यहाँ सहेजे जाएंगे।</p>
                                 </div>
                             <?php else: ?>
                                 <div class="row g-2" id="allSeenGrid">
@@ -252,7 +252,7 @@ require_once __DIR__ . '/includes/header.php';
                                                     </div>
                                                     <div>
                                                         <h6 class="fw-bold mb-0 text-navy">
-                                                            <?php echo htmlspecialchars($rev['target_name'] ?: 'Public Representative'); ?>
+                                                            <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
                                                         </h6>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap mt-0.5">
                                                             <span class="font-monospace fw-bold text-success small">+91 <?php echo htmlspecialchars($phoneClean); ?></span>
@@ -262,7 +262,7 @@ require_once __DIR__ . '/includes/header.php';
                                                 </div>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <a href="tel:+91<?php echo htmlspecialchars($phoneClean); ?>" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
-                                                        <i class="bi bi-telephone-outbound-fill"></i> Call
+                                                        <i class="bi bi-telephone-outbound-fill"></i> कॉल करें
                                                     </a>
                                                     <a href="https://wa.me/91<?php echo htmlspecialchars($phoneClean); ?>" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" title="WhatsApp Message">
                                                         <i class="bi bi-whatsapp"></i> WhatsApp
@@ -296,7 +296,7 @@ require_once __DIR__ . '/includes/header.php';
 
                 <!-- Quick Access Directories -->
                 <h4 class="h5 fw-bold mb-3 text-dark font-heading">
-                    <i class="bi bi-grid-fill text-primary me-2"></i> Civic Intelligence &amp; Directories
+                    <i class="bi bi-grid-fill text-primary me-2"></i> नागरिक सूचना एवं निर्देशिकाएं
                 </h4>
 
                 <div class="row g-3 mb-4">
@@ -308,9 +308,9 @@ require_once __DIR__ . '/includes/header.php';
                                     🗳️
                                 </div>
                                 <div>
-                                    <h6 class="fw-bold mb-1">Vidhan Sabha (MLA)</h6>
-                                    <p class="small text-muted mb-2">243 Constituencies &amp; MLA roster</p>
-                                    <a href="mla.php" class="btn btn-sm btn-outline-primary rounded-pill fw-bold">Explore MLAs &rarr;</a>
+                                    <h6 class="fw-bold mb-1">विधान सभा (विधायक)</h6>
+                                    <p class="small text-muted mb-2">243 निर्वाचन क्षेत्र एवं विधायक सूची</p>
+                                    <a href="mla.php" class="btn btn-sm btn-outline-primary rounded-pill fw-bold">विधायक देखें &rarr;</a>
                                 </div>
                             </div>
                         </div>
@@ -323,9 +323,9 @@ require_once __DIR__ . '/includes/header.php';
                                     🏛️
                                 </div>
                                 <div>
-                                    <h6 class="fw-bold mb-1">Lok Sabha &amp; Rajya Sabha (MP)</h6>
-                                    <p class="small text-muted mb-2">40 LS MPs &amp; 15 RS Members</p>
-                                    <a href="mp.php" class="btn btn-sm btn-outline-dark rounded-pill fw-bold">Explore MPs &rarr;</a>
+                                    <h6 class="fw-bold mb-1">लोक सभा एवं राज्य सभा (सांसद)</h6>
+                                    <p class="small text-muted mb-2">40 लोक सभा व 16 राज्य सभा सांसद</p>
+                                    <a href="mp.php" class="btn btn-sm btn-outline-dark rounded-pill fw-bold">सांसद देखें &rarr;</a>
                                 </div>
                             </div>
                         </div>
@@ -338,9 +338,9 @@ require_once __DIR__ . '/includes/header.php';
                                     🌾
                                 </div>
                                 <div>
-                                    <h6 class="fw-bold mb-1">Panchayati Raj Hub</h6>
-                                    <p class="small text-muted mb-2">8,400+ Mukhiya &amp; Sarpanch records</p>
-                                    <a href="panchayat.php" class="btn btn-sm btn-outline-success rounded-pill fw-bold">View Panchayats &rarr;</a>
+                                    <h6 class="fw-bold mb-1">पंचायती राज हब</h6>
+                                    <p class="small text-muted mb-2">8,400+ मुखिया एवं सरपंच रिकॉर्ड</p>
+                                    <a href="panchayat.php" class="btn btn-sm btn-outline-success rounded-pill fw-bold">पंचायतें देखें &rarr;</a>
                                 </div>
                             </div>
                         </div>
@@ -353,9 +353,9 @@ require_once __DIR__ . '/includes/header.php';
                                     🏢
                                 </div>
                                 <div>
-                                    <h6 class="fw-bold mb-1">Zila Parishad Boards</h6>
-                                    <p class="small text-muted mb-2">38 District Boards &amp; Ward Members</p>
-                                    <a href="zila-parishad.php" class="btn btn-sm btn-outline-info text-dark rounded-pill fw-bold">View Boards &rarr;</a>
+                                    <h6 class="fw-bold mb-1">जिला परिषद बोर्ड</h6>
+                                    <p class="small text-muted mb-2">38 जिला परिषद एवं वार्ड सदस्य</p>
+                                    <a href="zila-parishad.php" class="btn btn-sm btn-outline-info text-dark rounded-pill fw-bold">बोर्ड देखें &rarr;</a>
                                 </div>
                             </div>
                         </div>
