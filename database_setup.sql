@@ -535,17 +535,41 @@ CREATE TABLE IF NOT EXISTS `contacts` (
 -- 16. Advertisements & Commercial Sponsors
 CREATE TABLE IF NOT EXISTS `advertisements` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `product_type` VARCHAR(50) NOT NULL,
+  `product_type` VARCHAR(120) NOT NULL,
   `client_name` VARCHAR(150) NOT NULL,
-  `contact_phone` VARCHAR(20) NOT NULL,
-  `contact_email` VARCHAR(100) DEFAULT NULL,
-  `target_entity` VARCHAR(150) DEFAULT NULL,
+  `contact_phone` VARCHAR(30) NOT NULL,
+  `contact_email` VARCHAR(150) DEFAULT NULL,
+  `target_entity` VARCHAR(255) DEFAULT NULL,
   `amount` DECIMAL(10,2) DEFAULT 0.00,
   `banner_url` VARCHAR(255) DEFAULT NULL,
   `status` VARCHAR(20) DEFAULT 'PENDING',
   `start_date` DATE DEFAULT NULL,
   `end_date` DATE DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 17b. Advertisement Online Payment Logs (Razorpay)
+CREATE TABLE IF NOT EXISTS `ad_payment_logs` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT DEFAULT NULL,
+  `ad_id` INT DEFAULT NULL,
+  `plan_key` VARCHAR(60) NOT NULL,
+  `plan_name` VARCHAR(150) NOT NULL,
+  `client_name` VARCHAR(150) NOT NULL,
+  `contact_phone` VARCHAR(30) NOT NULL,
+  `contact_email` VARCHAR(150) DEFAULT NULL,
+  `target_entity` VARCHAR(255) DEFAULT NULL,
+  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `currency` VARCHAR(10) NOT NULL DEFAULT 'INR',
+  `razorpay_order_id` VARCHAR(100) DEFAULT NULL,
+  `razorpay_payment_id` VARCHAR(100) DEFAULT NULL,
+  `razorpay_signature` VARCHAR(255) DEFAULT NULL,
+  `status` VARCHAR(30) NOT NULL DEFAULT 'created',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX `idx_rzp_order` (`razorpay_order_id`),
+  INDEX `idx_ad_id` (`ad_id`),
+  INDEX `idx_phone` (`contact_phone`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 18. Census 2011 Districts Demographics

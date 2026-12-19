@@ -22,16 +22,27 @@ if (isset($_GET['delete_id']) && $conn) {
     }
 }
 
-// Handle Status Change
+// Handle Status Change (Activate / Pause / Expire)
 if (isset($_GET['set_status']) && isset($_GET['id']) && $conn) {
     $set_id = (int)$_GET['id'];
-    $set_status = sanitize($_GET['set_status']);
-    $conn->query("UPDATE `advertisements` SET `status` = '$set_status' WHERE `id` = $set_id");
+    $set_status = strtoupper(trim((string)$_GET['set_status']));
+    if ($set_id > 0 && in_array($set_status, ['ACTIVE', 'PENDING', 'PAUSED', 'EXPIRED'], true)) {
+        $stmtUpd = $conn->prepare("UPDATE `advertisements` SET `status` = ? WHERE `id` = ?");
+        if ($stmtUpd) {
+            $stmtUpd->bind_param("si", $set_status, $set_id);
+            $stmtUpd->execute();
+        }
+    }
     header("Location: manage-ads.php?msg=status_updated");
     exit();
 }
 
+if (isset($_GET['msg']) && $_GET['msg'] === 'status_updated') {
+    $message = "Campaign status updated successfully.";
+}
+
 $ads = [];
+$paymentsByAdId = [];
 $total_revenue = 0;
 
 if ($conn) {
@@ -41,6 +52,18 @@ if ($conn) {
             $ads[] = $row;
             if (($row['status'] ?? '') === 'ACTIVE') {
                 $total_revenue += (float)($row['amount'] ?? 0);
+            }
+        }
+    }
+    $pCheck = $conn->query("SHOW TABLES LIKE 'ad_payment_logs'");
+    if ($pCheck && $pCheck->num_rows > 0) {
+        $pr = $conn->query("SELECT `ad_id`, `razorpay_payment_id`, `status` FROM `ad_payment_logs` WHERE `ad_id` IS NOT NULL ORDER BY `id` DESC");
+        if ($pr) {
+            while ($prow = $pr->fetch_assoc()) {
+                $aid = (int)$prow['ad_id'];
+                if (!isset($paymentsByAdId[$aid])) {
+                    $paymentsByAdId[$aid] = $prow;
+                }
             }
         }
     }
@@ -159,6 +182,16 @@ if ($conn) {
                                     </td>
                                     <td>
                                         <strong class="text-dark"><?php echo formatINR($ad['amount'] ?? 0); ?></strong>
+                                        <?php
+                                        $payInfo = $paymentsByAdId[(int)$ad['id']] ?? null;
+                                        if ($payInfo && ($payInfo['status'] ?? '') === 'paid'): ?>
+                                            <div class="small text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>Paid Online</div>
+                                            <?php if (!empty($payInfo['razorpay_payment_id'])): ?>
+                                                <div class="text-muted font-monospace" style="font-size: 0.7rem;"><?php echo htmlspecialchars($payInfo['razorpay_payment_id']); ?></div>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <div class="text-muted" style="font-size: 0.72rem;">Manual / Pending Pay</div>
+                                        <?php endif; ?>
                                     </td>
                                     <td>
                                         <div class="small">
@@ -176,14 +209,23 @@ if ($conn) {
                                         ?>
                                     </td>
                                     <td class="text-end">
-                                        <div class="btn-group">
+                                        <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                                            <?php if (($ad['status'] ?? '') !== 'ACTIVE'): ?>
+                                                <a href="manage-ads.php?set_status=ACTIVE&id=<?php echo (int)$ad['id']; ?>" class="btn btn-sm btn-success fw-semibold px-2.5" onclick="return confirm('Activate this advertisement plan now?');" title="Activate Plan">
+                                                    <i class="fas fa-check me-1"></i> Activate
+                                                </a>
+                                            <?php else: ?>
+                                                <a href="manage-ads.php?set_status=PAUSED&id=<?php echo (int)$ad['id']; ?>" class="btn btn-sm btn-outline-warning text-dark fw-semibold px-2.5" onclick="return confirm('Pause this active campaign?');" title="Pause Plan">
+                                                    <i class="fas fa-pause me-1"></i> Pause
+                                                </a>
+                                            <?php endif; ?>
                                             <a href="https://wa.me/91<?php echo preg_replace('/[^0-9]/', '', $ad['contact_phone']); ?>" target="_blank" class="btn btn-sm btn-light border text-success" title="WhatsApp Client">
                                                 <i class="fab fa-whatsapp"></i>
                                             </a>
-                                            <a href="edit-ad.php?id=<?php echo $ad['id']; ?>" class="btn btn-sm btn-light border text-primary" title="Edit Campaign">
+                                            <a href="edit-ad.php?id=<?php echo (int)$ad['id']; ?>" class="btn btn-sm btn-light border text-primary" title="Edit Campaign">
                                                 <i class="fas fa-pen"></i>
                                             </a>
-                                            <a href="manage-ads.php?delete_id=<?php echo $ad['id']; ?>" class="btn btn-sm btn-light border text-danger" onclick="return confirm('Delete this ad?');" title="Delete">
+                                            <a href="manage-ads.php?delete_id=<?php echo (int)$ad['id']; ?>" class="btn btn-sm btn-light border text-danger" onclick="return confirm('Delete this ad?');" title="Delete">
                                                 <i class="fas fa-trash"></i>
                                             </a>
                                         </div>

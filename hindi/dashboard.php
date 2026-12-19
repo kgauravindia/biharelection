@@ -65,10 +65,13 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
                 <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-wrap justify-content-md-end gap-2">
                     <a href="<?php echo $publicProfileUrl; ?>" class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold">
-                        <i class="bi bi-person-circle me-1"></i> Public Profile
+                        <i class="bi bi-person-circle me-1"></i> पब्लिक प्रोफाइल
+                    </a>
+                    <a href="advertise.php" class="btn btn-info text-dark rounded-pill px-3 py-2 fw-bold shadow-sm">
+                        <i class="bi bi-megaphone-fill me-1"></i> विज्ञापन दें
                     </a>
                     <a href="edit-profile.php" class="btn btn-warning text-dark rounded-pill px-3 py-2 fw-bold shadow-sm">
-                        <i class="bi bi-pencil-square me-1"></i> Edit Profile
+                        <i class="bi bi-pencil-square me-1"></i> प्रोफाइल संपादित करें
                     </a>
                     <a href="logout.php" class="btn btn-outline-light rounded-pill px-3 py-2 fw-bold" title="Logout">
                         <i class="bi bi-box-arrow-right"></i>
@@ -455,6 +458,60 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                     </div>
 
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- ADVERTISE & MY CAMPAIGNS WIDGET                           -->
+                <!-- ========================================================= -->
+                <?php
+                $userAds = [];
+                $pdoDash = Database::getConnection();
+                if ($pdoDash && !empty($user['mobile'])) {
+                    try {
+                        $mClean = preg_replace('/[^0-9]/', '', (string)$user['mobile']);
+                        $m10 = strlen($mClean) >= 10 ? substr($mClean, -10) : $mClean;
+                        if ($m10 !== '') {
+                            $stAds = $pdoDash->prepare("SELECT * FROM `advertisements` WHERE `contact_phone` LIKE ? ORDER BY `id` DESC LIMIT 5");
+                            $stAds->execute(['%' . $m10 . '%']);
+                            $userAds = $stAds->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                        }
+                    } catch (Throwable $e) {}
+                }
+                ?>
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white border-top border-4 border-info">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                        <div>
+                            <h5 class="fw-bold font-heading text-navy mb-0">
+                                <i class="bi bi-megaphone-fill text-danger me-2"></i> बिहार इलेक्शन पर विज्ञापन दें
+                            </h5>
+                            <small class="text-muted">1,500+ पेजों पर अपनी पंचायत, विधानसभा, सांसद/विधायक या व्यवसाय का प्रचार करें</small>
+                        </div>
+                        <a href="advertise.php" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3">
+                            प्लान देखें व ऑनलाइन भुगतान करें &rarr;
+                        </a>
+                    </div>
+                    <div class="row g-2 mb-3 small text-center">
+                        <div class="col-6 col-sm-3"><div class="p-2 rounded-3 bg-light border"><div class="fw-bold text-success">₹999</div><div class="text-muted" style="font-size:0.72rem;">पंचायत (3 माह)</div></div></div>
+                        <div class="col-6 col-sm-3"><div class="p-2 rounded-3 bg-light border"><div class="fw-bold text-primary">₹2,499</div><div class="text-muted" style="font-size:0.72rem;">जिला (1 वर्ष)</div></div></div>
+                        <div class="col-6 col-sm-3"><div class="p-2 rounded-3 bg-light border"><div class="fw-bold text-warning text-dark">₹14,999</div><div class="text-muted" style="font-size:0.72rem;">VIP सांसद/विधायक</div></div></div>
+                        <div class="col-6 col-sm-3"><div class="p-2 rounded-3 bg-light border"><div class="fw-bold text-danger">₹15,000</div><div class="text-muted" style="font-size:0.72rem;">राज्यव्यापी (1 माह)</div></div></div>
+                    </div>
+                    <?php if (!empty($userAds)): ?>
+                        <div class="small fw-bold text-muted text-uppercase mb-2">आपके विज्ञापन अभियान</div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($userAds as $ua): ?>
+                                <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold text-navy small"><?php echo htmlspecialchars($ua['product_type']); ?></div>
+                                        <div class="text-muted" style="font-size:0.75rem;"><?php echo htmlspecialchars($ua['target_entity'] ?? ''); ?> &bull; ₹<?php echo number_format((float)$ua['amount']); ?></div>
+                                    </div>
+                                    <span class="badge <?php echo ($ua['status'] ?? '') === 'ACTIVE' ? 'bg-success' : 'bg-warning text-dark'; ?> rounded-pill">
+                                        <?php echo htmlspecialchars($ua['status'] ?? 'PENDING'); ?>
+                                    </span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
             </div>
