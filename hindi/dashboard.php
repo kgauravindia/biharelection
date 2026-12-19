@@ -318,6 +318,8 @@ require_once __DIR__ . '/includes/header.php';
                                 $vHandle = ltrim((string)($pv['viewer_handle'] ?? ''), '@');
                                 $vTime = !empty($pv['viewed_at']) ? date('d M Y, h:i A', strtotime($pv['viewed_at'])) : '';
                                 $isRegistered = !empty($pv['viewer_user_id']);
+                                $vProfileSlug = $vHandle !== '' ? $vHandle : ($isRegistered ? (string)$pv['viewer_user_id'] : '');
+                                $vProfileUrl = $vProfileSlug !== '' ? hindi_base_url('user/' . urlencode($vProfileSlug)) : '';
                             ?>
                                 <div class="list-group-item px-0 py-2.5 d-flex justify-content-between align-items-center gap-2">
                                     <div class="d-flex align-items-center gap-2.5">
@@ -325,8 +327,8 @@ require_once __DIR__ . '/includes/header.php';
                                             <i class="bi <?php echo $isRegistered ? 'bi-person-check-fill' : 'bi-person'; ?>"></i>
                                         </div>
                                         <div>
-                                            <?php if ($isRegistered && $vHandle !== ''): ?>
-                                                <a href="<?php echo hindi_base_url('user/' . urlencode($vHandle)); ?>" class="fw-bold text-navy text-decoration-none hover-primary">
+                                            <?php if ($vProfileUrl !== ''): ?>
+                                                <a href="<?php echo htmlspecialchars($vProfileUrl); ?>" class="fw-bold text-navy text-decoration-none hover-primary">
                                                     <?php echo htmlspecialchars($vName); ?>
                                                 </a>
                                             <?php else: ?>
@@ -340,7 +342,14 @@ require_once __DIR__ . '/includes/header.php';
                                             </div>
                                         </div>
                                     </div>
-                                    <small class="text-muted text-nowrap"><?php echo htmlspecialchars($vTime); ?></small>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <?php if ($vProfileUrl !== ''): ?>
+                                            <a href="<?php echo htmlspecialchars($vProfileUrl); ?>" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 fw-semibold text-nowrap" style="font-size: 0.72rem;">
+                                                प्रोफाइल देखें &rarr;
+                                            </a>
+                                        <?php endif; ?>
+                                        <small class="text-muted text-nowrap"><?php echo htmlspecialchars($vTime); ?></small>
+                                    </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>
