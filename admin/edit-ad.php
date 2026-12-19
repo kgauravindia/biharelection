@@ -178,11 +178,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold text-muted text-uppercase">Product / Placement Type</label>
                                     <select name="product_type" class="form-select">
-                                        <option value="AC_EXCLUSIVE" <?php echo ($ad['product_type'] === 'AC_EXCLUSIVE') ? 'selected' : ''; ?>>AC Exclusive Sponsorship</option>
-                                        <option value="DISTRICT_BANNER" <?php echo ($ad['product_type'] === 'DISTRICT_BANNER') ? 'selected' : ''; ?>>District Header Banner</option>
-                                        <option value="CANDIDATE_FEATURED" <?php echo ($ad['product_type'] === 'CANDIDATE_FEATURED') ? 'selected' : ''; ?>>Featured Candidate Showcase</option>
-                                        <option value="HOMEPAGE_TOP" <?php echo ($ad['product_type'] === 'HOMEPAGE_TOP') ? 'selected' : ''; ?>>Homepage Top Banner</option>
-                                        <option value="WHATSAPP_BROADCAST" <?php echo ($ad['product_type'] === 'WHATSAPP_BROADCAST') ? 'selected' : ''; ?>>WhatsApp Broadcast Sponsor</option>
+                                        <?php
+                                        $knownTypes = [
+                                            'Panchayat & Gram Kachahari Spotlight (3 Months)' => 'Panchayat & Gram Kachahari Spotlight (₹999 / 3 Mo)',
+                                            'District & Local Business Sponsor (1 Year)' => 'District & Local Business Sponsor (₹2,499 / 1 Yr)',
+                                            'VIP Candidate Spotlight (MP / MLA / MLC) (3 Months)' => 'VIP Candidate Spotlight — MP/MLA/MLC (₹14,999 / 3 Mo)',
+                                            'Statewide Header / Homepage Banner (1 Month)' => 'Statewide Header / Homepage Banner (₹15,000 / 1 Mo)',
+                                            'AC_EXCLUSIVE' => 'AC Exclusive Sponsorship',
+                                            'DISTRICT_BANNER' => 'District Header Banner',
+                                            'CANDIDATE_FEATURED' => 'Featured Candidate Showcase',
+                                            'HOMEPAGE_TOP' => 'Homepage Top Banner',
+                                            'WHATSAPP_BROADCAST' => 'WhatsApp Broadcast Sponsor',
+                                        ];
+                                        $curType = (string)($ad['product_type'] ?? '');
+                                        if ($curType !== '' && !isset($knownTypes[$curType])) {
+                                            $knownTypes = [$curType => $curType] + $knownTypes;
+                                        }
+                                        foreach ($knownTypes as $val => $label):
+                                        ?>
+                                            <option value="<?php echo htmlspecialchars($val); ?>" <?php echo ($curType === $val) ? 'selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
