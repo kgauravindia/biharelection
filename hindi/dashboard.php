@@ -196,6 +196,7 @@ require_once __DIR__ . '/includes/header.php';
                                         $phoneClean = preg_replace('/[^0-9]/', '', (string)$rev['phone_number']);
                                         $timeFormatted = !empty($rev['created_at']) ? date('h:i A', strtotime($rev['created_at'])) : 'Today';
                                         $searchStr = strtolower(($rev['target_name'] ?? '') . ' ' . $phoneClean);
+                                        $repUrl = function_exists('resolveRepresentativeProfileUrl') ? resolveRepresentativeProfileUrl($phoneClean, $rev['target_name'] ?? '', true) : '';
                                     ?>
                                         <div class="col-12 seen-contact-item" data-search="<?php echo htmlspecialchars($searchStr, ENT_QUOTES); ?>">
                                             <div class="card border rounded-4 p-3 bg-white hover-shadow transition-all d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
@@ -205,7 +206,13 @@ require_once __DIR__ . '/includes/header.php';
                                                     </div>
                                                     <div>
                                                         <h6 class="fw-bold mb-0 text-navy">
-                                                            <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
+                                                            <?php if ($repUrl !== ''): ?>
+                                                                <a href="<?php echo htmlspecialchars($repUrl); ?>" class="text-navy text-decoration-none hover-primary">
+                                                                    <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
+                                                                </a>
+                                                            <?php else: ?>
+                                                                <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
+                                                            <?php endif; ?>
                                                         </h6>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap mt-0.5">
                                                             <span class="font-monospace fw-bold text-success small">+91 <?php echo htmlspecialchars($phoneClean); ?></span>
@@ -213,7 +220,12 @@ require_once __DIR__ . '/includes/header.php';
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="d-flex align-items-center gap-2">
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <?php if ($repUrl !== ''): ?>
+                                                        <a href="<?php echo htmlspecialchars($repUrl); ?>" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1">
+                                                            <i class="bi bi-person-vcard"></i> विवरण
+                                                        </a>
+                                                    <?php endif; ?>
                                                     <a href="tel:+91<?php echo htmlspecialchars($phoneClean); ?>" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
                                                         <i class="bi bi-telephone-outbound-fill"></i> कॉल करें
                                                     </a>
@@ -244,6 +256,7 @@ require_once __DIR__ . '/includes/header.php';
                                         $phoneClean = preg_replace('/[^0-9]/', '', (string)$rev['phone_number']);
                                         $dateFormatted = !empty($rev['created_at']) ? date('d M Y, h:i A', strtotime($rev['created_at'])) : ($rev['revealed_date'] ?? 'Recent');
                                         $searchStr = strtolower(($rev['target_name'] ?? '') . ' ' . $phoneClean);
+                                        $repUrl = function_exists('resolveRepresentativeProfileUrl') ? resolveRepresentativeProfileUrl($phoneClean, $rev['target_name'] ?? '', true) : '';
                                     ?>
                                         <div class="col-12 seen-contact-item" data-search="<?php echo htmlspecialchars($searchStr, ENT_QUOTES); ?>">
                                             <div class="card border rounded-4 p-3 bg-white hover-shadow transition-all d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
@@ -253,7 +266,13 @@ require_once __DIR__ . '/includes/header.php';
                                                     </div>
                                                     <div>
                                                         <h6 class="fw-bold mb-0 text-navy">
-                                                            <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
+                                                            <?php if ($repUrl !== ''): ?>
+                                                                <a href="<?php echo htmlspecialchars($repUrl); ?>" class="text-navy text-decoration-none hover-primary">
+                                                                    <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
+                                                                </a>
+                                                            <?php else: ?>
+                                                                <?php echo htmlspecialchars($rev['target_name'] ?: 'जनप्रतिनिधि'); ?>
+                                                            <?php endif; ?>
                                                         </h6>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap mt-0.5">
                                                             <span class="font-monospace fw-bold text-success small">+91 <?php echo htmlspecialchars($phoneClean); ?></span>
@@ -261,7 +280,12 @@ require_once __DIR__ . '/includes/header.php';
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="d-flex align-items-center gap-2">
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <?php if ($repUrl !== ''): ?>
+                                                        <a href="<?php echo htmlspecialchars($repUrl); ?>" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1">
+                                                            <i class="bi bi-person-vcard"></i> विवरण
+                                                        </a>
+                                                    <?php endif; ?>
                                                     <a href="tel:+91<?php echo htmlspecialchars($phoneClean); ?>" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm">
                                                         <i class="bi bi-telephone-outbound-fill"></i> कॉल करें
                                                     </a>

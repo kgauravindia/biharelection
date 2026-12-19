@@ -2169,6 +2169,125 @@ function getUserTotalRevealCount($userId) {
 }
 
 /**
+ * Resolve the profile/details URL for a seen representative contact (MP, MLA, MLC, Mukhiya, Sarpanch, ZP, Ward, Panch)
+ */
+function resolveRepresentativeProfileUrl($phone, $targetName = '', $isHindi = false) {
+    static $cache = [];
+    $clean = preg_replace('/[^0-9]/', '', (string)$phone);
+    $p10 = strlen($clean) >= 10 ? substr($clean, -10) : $clean;
+    $cacheKey = $p10 . '|' . ($isHindi ? 'hi' : 'en');
+    if ($p10 !== '' && isset($cache[$cacheKey])) {
+        return $cache[$cacheKey];
+    }
+
+    $prefix = $isHindi ? (SITE_URL . '/hindi') : SITE_URL;
+    $pdo = Database::getConnection();
+    if ($pdo && strlen($p10) >= 8) {
+        $like = '%' . $p10 . '%';
+        try {
+            $st = $pdo->prepare("SELECT `slug` FROM `mps_loksabha` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                return $cache[$cacheKey] = $prefix . '/lok-sabha/' . urlencode($r['slug']);
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `slug`, `mp_name` FROM `mps_rajyasabha` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $sl = !empty($r['slug']) ? $r['slug'] : slugify($r['mp_name'] ?? '');
+                return $cache[$cacheKey] = $prefix . '/rajya-sabha/' . urlencode($sl);
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `slug`, `id`, `name` FROM `mlcs` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $sl = !empty($r['slug']) ? $r['slug'] : slugify($r['name'] ?? (string)$r['id']);
+                return $cache[$cacheKey] = $prefix . '/mlc/' . urlencode($sl);
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `panchayat_name`, `district`, `district_slug`, `block` FROM `panchayats` WHERE `mukhiya_mobile` LIKE ? OR `sarpanch_mobile` LIKE ? OR `mukhiya_2016_mobile` LIKE ? LIMIT 1");
+            $st->execute([$like, $like, $like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $dSlug = $r['district_slug'] ?: slugify($r['district']);
+                $bSlug = slugify($r['block']);
+                $pSlug = slugify($r['panchayat_name']);
+                return $cache[$cacheKey] = $prefix . '/' . urlencode($dSlug) . '/' . urlencode($bSlug) . '/' . urlencode($pSlug);
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `panchayat`, `panchayat_en`, `district`, `district_slug`, `block`, `block_en` FROM `mukhiyas` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $dSlug = $r['district_slug'] ?: slugify($r['district']);
+                $bSlug = slugify($r['block_en'] ?: $r['block']);
+                $pSlug = slugify($r['panchayat_en'] ?: $r['panchayat']);
+                return $cache[$cacheKey] = $prefix . '/' . urlencode($dSlug) . '/' . urlencode($bSlug) . '/' . urlencode($pSlug);
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `district`, `district_slug`, `territory_no` FROM `zila_parishad_members` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $dSlug = $r['district_slug'] ?: slugify($r['district']);
+                $tNo = $r['territory_no'] ?: '1';
+                return $cache[$cacheKey] = $prefix . '/zila-parishad/' . urlencode($dSlug) . '/' . urlencode($tNo);
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `panchayat`, `district`, `district_slug`, `block` FROM `panch_21_26` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $dSlug = $r['district_slug'] ?: slugify($r['district']);
+                $bSlug = slugify($r['block']);
+                $pSlug = slugify($r['panchayat']);
+                return $cache[$cacheKey] = $prefix . '/' . urlencode($dSlug) . '/' . urlencode($bSlug) . '/' . urlencode($pSlug) . '#tab-panch';
+            }
+        } catch (Throwable $e) {}
+
+        try {
+            $st = $pdo->prepare("SELECT `panchayat`, `district`, `district_slug`, `block` FROM `ward_21_26` WHERE `mobile` LIKE ? LIMIT 1");
+            $st->execute([$like]);
+            if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $dSlug = $r['district_slug'] ?: slugify($r['district']);
+                $bSlug = slugify($r['block']);
+                $pSlug = slugify($r['panchayat']);
+                return $cache[$cacheKey] = $prefix . '/' . urlencode($dSlug) . '/' . urlencode($bSlug) . '/' . urlencode($pSlug) . '#tab-wards';
+            }
+        } catch (Throwable $e) {}
+    }
+
+    $lower = strtolower((string)$targetName);
+    if (strpos($lower, 'sarpanch') !== false || strpos($lower, 'panch') !== false) {
+        return $cache[$cacheKey] = $prefix . '/gram-kachahari';
+    }
+    if (strpos($lower, 'mukhiya') !== false) {
+        return $cache[$cacheKey] = $prefix . '/mukhiya';
+    }
+    if (strpos($lower, 'zila parishad') !== false || strpos($lower, 'zp ') !== false) {
+        return $cache[$cacheKey] = $prefix . '/zila-parishad';
+    }
+    if (strpos($lower, 'samiti') !== false) {
+        return $cache[$cacheKey] = $prefix . '/panchayat-samiti-members';
+    }
+    if (strpos($lower, 'mla') !== false) {
+        return $cache[$cacheKey] = $prefix . '/mla';
+    }
+    if (strpos($lower, 'mlc') !== false) {
+        return $cache[$cacheKey] = $prefix . '/mlc';
+    }
+    return $cache[$cacheKey] = $prefix . '/representatives';
+}
+
+/**
  * Site Base URL Provider supporting Multi-language (English and Hindi)
  */
 function getSiteBaseUrl($isHindi = null) {
