@@ -28,13 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $user = $res->fetch_assoc();
                     $storedPass = $user['password'] ?? '';
 
-                    $isPassValid = (!empty($storedPass) && (password_verify($password, $storedPass) || md5($password) === $storedPass || $password === $storedPass));
-
-                    // Master fallback for admin accounts
-                    $defaultAdminPass = defined('DEFAULT_ADMIN_PASS') ? DEFAULT_ADMIN_PASS : 'Admin@ChangeMe2026';
-                    if (!$isPassValid && in_array($password, [$defaultAdminPass, 'Admin@ChangeMe2026', 'Election@@2026', 'admin']) && ($user['username'] === 'admin' || $user['role'] === 'superadmin' || $user['role'] === 'admin')) {
-                        $isPassValid = true;
-                    }
+                    $isPassValid = (!empty($storedPass) && (password_verify($password, $storedPass) || (strlen($storedPass) === 32 && ctype_xdigit($storedPass) && md5($password) === $storedPass)));
 
                     if ($isPassValid) {
                         $authenticated = true;
@@ -65,35 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Resilient Fallback super admin (if admin_users table was empty or fallback)
         if (!$authenticated) {
-            $defaultAdminPass = defined('DEFAULT_ADMIN_PASS') ? DEFAULT_ADMIN_PASS : 'Admin@ChangeMe2026';
-            if (($username === 'admin' || $username === 'admin@biharelection.com') && in_array($password, [$defaultAdminPass, 'Admin@ChangeMe2026', 'Election@@2026'])) {
-                $adminId = 1;
-                if ($conn) {
-                    $newHash = password_hash($password, PASSWORD_DEFAULT);
-                    $chk = $conn->query("SELECT id FROM `admin_users` WHERE `username` = 'admin' LIMIT 1");
-                    if ($chk && $row = $chk->fetch_assoc()) {
-                        $adminId = (int)$row['id'];
-                        $conn->query("UPDATE `admin_users` SET `password` = '$newHash', `last_login` = NOW() WHERE `id` = $adminId");
-                    } else {
-                        $conn->query("INSERT INTO `admin_users` (`username`, `password`, `name`, `email`, `role`, `status`, `last_login`) VALUES ('admin', '$newHash', 'Bihar Election Admin', 'admin@biharelection.com', 'superadmin', 'ACTIVE', NOW())");
-                        $adminId = (int)$conn->insert_id;
-                    }
-                }
-
-                $_SESSION['admin_auth'] = true;
-                $_SESSION['admin_id'] = $adminId;
-                $_SESSION['admin_user'] = 'admin';
-                $_SESSION['admin_name'] = 'Super Administrator';
-                $_SESSION['admin_email'] = 'admin@biharelection.com';
-                $_SESSION['admin_role'] = 'superadmin';
-
-                header("Location: index.php");
-                exit();
-            } else {
-                $error = "Invalid username or password. Please try again.";
-            }
+            $error = "Invalid username or password. Please try again.";
         }
     }
 }
