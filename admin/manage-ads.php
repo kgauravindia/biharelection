@@ -7,9 +7,9 @@ $message = '';
 $error = '';
 
 // Handle Delete
-if (isset($_GET['delete_id']) && $conn) {
+if (isset($_GET['delete_id']) && $_GET['delete_id'] !== '' && $conn) {
     $del_id = (int)$_GET['delete_id'];
-    if ($del_id > 0) {
+    if ($del_id >= 0) {
         $stmt = $conn->prepare("DELETE FROM `advertisements` WHERE `id` = ?");
         if ($stmt) {
             $stmt->bind_param("i", $del_id);
@@ -23,10 +23,10 @@ if (isset($_GET['delete_id']) && $conn) {
 }
 
 // Handle Status Change (Activate / Pause / Expire)
-if (isset($_GET['set_status']) && isset($_GET['id']) && $conn) {
+if (isset($_GET['set_status']) && isset($_GET['id']) && $_GET['id'] !== '' && $conn) {
     $set_id = (int)$_GET['id'];
     $set_status = strtoupper(trim((string)$_GET['set_status']));
-    if ($set_id > 0 && in_array($set_status, ['ACTIVE', 'PENDING', 'PAUSED', 'EXPIRED'], true)) {
+    if ($set_id >= 0 && in_array($set_status, ['ACTIVE', 'PENDING', 'PAUSED', 'EXPIRED'], true)) {
         $stmtUpd = $conn->prepare("UPDATE `advertisements` SET `status` = ? WHERE `id` = ?");
         if ($stmtUpd) {
             $stmtUpd->bind_param("si", $set_status, $set_id);

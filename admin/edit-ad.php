@@ -6,7 +6,9 @@ $conn = getAdminDB();
 $message = '';
 $error = '';
 
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$hasIdParam = isset($_GET['id']) && $_GET['id'] !== '';
+$id = $hasIdParam ? (int)$_GET['id'] : 0;
+$isEditing = false;
 $ad = [
     'id' => 0,
     'product_type' => 'AC_EXCLUSIVE',
@@ -21,7 +23,7 @@ $ad = [
     'end_date' => date('Y-m-d', strtotime('+30 days'))
 ];
 
-if ($id > 0 && $conn) {
+if ($hasIdParam && $id >= 0 && $conn) {
     $stmt = $conn->prepare("SELECT * FROM `advertisements` WHERE `id` = ?");
     if ($stmt) {
         $stmt->bind_param("i", $id);
@@ -29,6 +31,7 @@ if ($id > 0 && $conn) {
         $res = $stmt->get_result();
         if ($res && $res->num_rows === 1) {
             $ad = $res->fetch_assoc();
+            $isEditing = true;
         }
     }
 }
@@ -71,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (empty($client_name) || empty($contact_phone)) {
         $error = "Client Name and Contact Phone are required.";
     } elseif ($conn) {
-        if ($id > 0) {
+        if ($isEditing) {
             $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
             if ($stmt) {
                 $stmt->bind_param("sssssdssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $status, $start_date, $end_date, $id);
@@ -87,6 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->bind_param("sssssdssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $status, $start_date, $end_date);
                 if ($stmt->execute()) {
                     $id = $stmt->insert_id;
+                    $isEditing = true;
                     $message = "Ad campaign created successfully!";
                 } else {
                     $error = "Error creating ad: " . $conn->error;
@@ -272,7 +276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </form>
 
-        <?php if ($id > 0 && class_exists('Database')):
+        <?php if ($isEditing && class_exists('Database')):
             require_once __DIR__ . '/../includes/ad_helper.php';
             $adStats = getAdAnalytics(Database::getConnection(), $id);
         ?>

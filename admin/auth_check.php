@@ -107,6 +107,20 @@ function initAdminTables($conn) {
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
+    // Auto-repair advertisements.id if missing AUTO_INCREMENT (prevents id=0 rows on live)
+    $adCol = $conn->query("SHOW COLUMNS FROM `advertisements` LIKE 'id'");
+    if ($adCol && ($adColRow = $adCol->fetch_assoc())) {
+        if (stripos((string)($adColRow['Extra'] ?? ''), 'auto_increment') === false) {
+            $zeroChk = $conn->query("SELECT COUNT(*) AS c FROM `advertisements` WHERE `id` = 0");
+            if ($zeroChk && ($zr = $zeroChk->fetch_assoc()) && (int)$zr['c'] > 0) {
+                $maxRes = $conn->query("SELECT COALESCE(MAX(`id`), 0) + 1 AS next_id FROM `advertisements`");
+                $nextId = ($maxRes && ($mr = $maxRes->fetch_assoc())) ? max(1, (int)$mr['next_id']) : 1;
+                $conn->query("UPDATE `advertisements` SET `id` = {$nextId} WHERE `id` = 0");
+            }
+            @$conn->query("ALTER TABLE `advertisements` MODIFY `id` INT NOT NULL AUTO_INCREMENT");
+        }
+    }
+
     // WhatsApp Subscribers Table
     $conn->query("CREATE TABLE IF NOT EXISTS `whatsapp_subscribers` (
         `id` INT AUTO_INCREMENT PRIMARY KEY,
