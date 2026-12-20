@@ -102,6 +102,17 @@ if (file_exists(__DIR__ . '/includes/ad_helper.php')) {
                             </a>
                         </li>
                     </ul>
+
+                    <!-- Desktop Ad Placement below Official Channels -->
+                    <div class="d-none d-lg-block mt-3">
+                        <?php
+                        if (function_exists('renderFooterDesktopAd')) {
+                            renderFooterDesktopAd(false);
+                        } else {
+                            renderGoogleAd('sidebar', defined('GOOGLE_AD_SLOT_SIDEBAR') ? GOOGLE_AD_SLOT_SIDEBAR : '', 'footer-desktop-ad');
+                        }
+                        ?>
+                    </div>
                 </div>
 
             </div>

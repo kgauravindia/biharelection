@@ -103,6 +103,17 @@ if (file_exists(__DIR__ . '/../../includes/ad_helper.php')) {
                         </li>
                     </ul>
 
+                    <!-- Desktop Ad Placement below Official Channels -->
+                    <div class="d-none d-lg-block mt-3">
+                        <?php
+                        if (function_exists('renderFooterDesktopAd')) {
+                            renderFooterDesktopAd(true);
+                        } else {
+                            renderGoogleAd('sidebar', defined('GOOGLE_AD_SLOT_SIDEBAR') ? GOOGLE_AD_SLOT_SIDEBAR : '', 'footer-desktop-ad');
+                        }
+                        ?>
+                    </div>
+
                     <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);">
                         <div class="fw-bold text-white small mb-1"><i class="bi bi-envelope-at text-warning me-1"></i> संपर्क एवं पूछताछ:</div>
                         <a href="mailto:<?php echo CONTACT_EMAIL; ?>" class="small text-white-50 text-decoration-none hover-underline text-break"><?php echo CONTACT_EMAIL; ?></a>

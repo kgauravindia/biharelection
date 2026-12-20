@@ -157,7 +157,14 @@ if (!function_exists('adMatchesPageType')) {
     {
         $pt = strtolower($productType);
 
-        // Statewide / Homepage Banner shows everywhere
+        if ($pageType === 'footer_desktop') {
+            return strpos($pt, 'footer_desktop') !== false || strpos($pt, 'footer desktop') !== false;
+        }
+        if ($pageType === 'footer_banner') {
+            return strpos($pt, 'footer_banner') !== false || strpos($pt, 'footer banner') !== false || strpos($pt, 'statewide') !== false;
+        }
+
+        // Statewide / Homepage Banner shows everywhere (except dedicated footer_desktop slot)
         if (strpos($pt, 'statewide') !== false || strpos($pt, 'homepage') !== false || strpos($pt, 'homepage_top') !== false) {
             return true;
         }
@@ -437,9 +444,12 @@ if (!function_exists('renderSponsoredBanner')) {
         try {
             $pdo = Database::getConnection();
             $ads = getMatchingActiveAds($pdo, $ctx['page_type'], $ctx['target_context']);
-            // Keep Google AdSense / ad_code units out of the 5-second rotating carousel
+            // Keep Google AdSense / ad_code units and footer-only ads out of the 5-second top carousel
             $ads = array_values(array_filter($ads, function ($item) {
-                return trim((string)($item['ad_code'] ?? '')) === '';
+                $pt = strtoupper(trim((string)($item['product_type'] ?? '')));
+                return trim((string)($item['ad_code'] ?? '')) === ''
+                    && strpos($pt, 'FOOTER_DESKTOP') === false
+                    && strpos($pt, 'FOOTER DESKTOP') === false;
             }));
             if (empty($ads)) {
                 return;
@@ -702,6 +712,64 @@ if (!function_exists('renderAdSenseHeadScript')) {
         $client = trim((string)($cfg['google_adsense_client'] ?? ''));
         if ($enabled && $client !== '' && $client !== 'ca-pub-XXXXXXXXXXXXXXXX') {
             echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . htmlspecialchars($client) . '" crossorigin="anonymous"></script>' . "\n";
+        }
+    }
+}
+
+if (!function_exists('renderFooterDesktopAd')) {
+    function renderFooterDesktopAd(bool $isHindi = false): void
+    {
+        try {
+            if (class_exists('Database')) {
+                $pdo = Database::getConnection();
+                $ctx = detectAdPageContext();
+                $footerAds = getMatchingActiveAds($pdo, 'footer_desktop', $ctx['target_context']);
+                if (!empty($footerAds)) {
+                    $ad = $footerAds[array_rand($footerAds)];
+                    $adId = (int)$ad['id'];
+                    logAdImpression($pdo, $adId, $ctx, 'view');
+
+                    $adCode = trim((string)($ad['ad_code'] ?? ''));
+                    if ($adCode !== '') {
+                        echo '<div class="rounded-3 bg-white p-2 text-center">' . $adCode . '</div>';
+                        return;
+                    }
+
+                    $clientName = htmlspecialchars((string)($ad['client_name'] ?? 'Sponsored'), ENT_QUOTES, 'UTF-8');
+                    $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
+                    $ctaMeta = resolveAdCtaMeta($ad, $isHindi);
+                    $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=footer_desktop&ctx=' . urlencode($ctx['target_context']);
+                    $sponsoredLabel = $isHindi ? 'प्रायोजित' : 'Sponsored';
+                    ?>
+                    <div class="rounded-3 overflow-hidden border border-warning border-opacity-50 shadow-sm bg-dark bg-opacity-50">
+                        <?php if ($bannerUrl !== ''): ?>
+                            <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
+                            <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="d-block position-relative text-decoration-none">
+                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="max-height: 120px; object-fit: cover;">
+                                <span class="badge bg-dark bg-opacity-75 text-warning position-absolute top-0 end-0 m-1" style="font-size: 0.62rem;"><?php echo $sponsoredLabel; ?></span>
+                            </a>
+                        <?php else: ?>
+                            <div class="p-2.5 text-white">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-warning text-dark" style="font-size: 0.62rem;"><?php echo $sponsoredLabel; ?></span>
+                                </div>
+                                <div class="fw-bold small mb-2"><?php echo $clientName; ?></div>
+                                <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="btn btn-sm <?php echo $ctaMeta['btn']; ?> w-100 rounded-pill fw-bold" style="font-size: 0.75rem;">
+                                    <i class="bi <?php echo $ctaMeta['icon']; ?> me-1"></i><?php echo $ctaMeta['label']; ?>
+                                </a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php
+                    return;
+                }
+            }
+        } catch (Throwable $e) {
+            // Fallback to Google AdSense slot below
+        }
+
+        if (function_exists('renderGoogleAd')) {
+            renderGoogleAd('sidebar', defined('GOOGLE_AD_SLOT_SIDEBAR') ? GOOGLE_AD_SLOT_SIDEBAR : '', 'footer-desktop-ad');
         }
     }
 }

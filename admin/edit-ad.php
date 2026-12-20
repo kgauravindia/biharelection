@@ -198,6 +198,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             'DISTRICT_BANNER' => 'District Header Banner',
                                             'CANDIDATE_FEATURED' => 'Featured Candidate Showcase',
                                             'HOMEPAGE_TOP' => 'Homepage Top Banner',
+                                            'FOOTER_DESKTOP' => 'Footer Desktop Ad (Below Telegram)',
+                                            'FOOTER_BANNER' => 'Footer Banner (All Pages)',
                                             'WHATSAPP_BROADCAST' => 'WhatsApp Broadcast Sponsor',
                                         ];
                                         $curType = (string)($ad['product_type'] ?? '');
