@@ -248,10 +248,30 @@ if (!function_exists('getMatchingActiveAd')) {
     }
 }
 
+if (!function_exists('isStaticAssetUrl')) {
+    function isStaticAssetUrl(string $urlPath): bool
+    {
+        $path = strtolower((string)parse_url($urlPath, PHP_URL_PATH));
+        if ($path === '') {
+            return false;
+        }
+        if (preg_match('/\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2?|ttf|eot|map|xml|txt|json|pdf)$/i', $path)) {
+            return true;
+        }
+        return false;
+    }
+}
+
 if (!function_exists('logAdImpression')) {
     function logAdImpression(?PDO $pdo, int $adId, array $ctx, string $eventType = 'view'): void
     {
         if (!$pdo || $adId <= 0) {
+            return;
+        }
+        if (function_exists('http_response_code') && http_response_code() === 404) {
+            return;
+        }
+        if (isStaticAssetUrl((string)($ctx['page_url'] ?? ''))) {
             return;
         }
         $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -305,6 +325,7 @@ if (!function_exists('getAdAnalytics')) {
 
         try {
             ensureAdTrackingTables($pdo);
+            $assetFilter = " AND `page_url` NOT REGEXP '\\\\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2?|ttf|eot|map|xml|txt|json|pdf)$' ";
 
             $stmtSum = $pdo->prepare("
                 SELECT
@@ -313,7 +334,7 @@ if (!function_exists('getAdAnalytics')) {
                     COUNT(DISTINCT CASE WHEN `event_type` = 'view' AND `viewer_ip` IS NOT NULL AND `viewer_ip` != '' THEN `viewer_ip` END) AS unique_ips,
                     SUM(CASE WHEN `event_type` = 'click' THEN 1 ELSE 0 END) AS total_clicks
                 FROM `ad_impressions`
-                WHERE `ad_id` = ?
+                WHERE `ad_id` = ? {$assetFilter}
             ");
             $stmtSum->execute([$adId]);
             $sumRow = $stmtSum->fetch(PDO::FETCH_ASSOC);
@@ -330,7 +351,7 @@ if (!function_exists('getAdAnalytics')) {
                        COUNT(DISTINCT `viewer_ip`) AS unique_visitors,
                        MAX(`created_at`) AS last_seen
                 FROM `ad_impressions`
-                WHERE `ad_id` = ? AND `event_type` = 'view'
+                WHERE `ad_id` = ? AND `event_type` = 'view' {$assetFilter}
                 GROUP BY `page_url`, `page_type`, `target_context`
                 ORDER BY views DESC, last_seen DESC
                 LIMIT 20
@@ -341,7 +362,7 @@ if (!function_exists('getAdAnalytics')) {
             $stmtRecent = $pdo->prepare("
                 SELECT `event_type`, `page_url`, `page_type`, `target_context`, `viewer_ip`, `created_at`
                 FROM `ad_impressions`
-                WHERE `ad_id` = ?
+                WHERE `ad_id` = ? {$assetFilter}
                 ORDER BY `id` DESC
                 LIMIT 15
             ");
@@ -353,7 +374,7 @@ if (!function_exists('getAdAnalytics')) {
                        SUM(CASE WHEN `event_type` = 'view' THEN 1 ELSE 0 END) AS views,
                        SUM(CASE WHEN `event_type` = 'click' THEN 1 ELSE 0 END) AS clicks
                 FROM `ad_impressions`
-                WHERE `ad_id` = ? AND `created_at` >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
+                WHERE `ad_id` = ? AND `created_at` >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) {$assetFilter}
                 GROUP BY DATE(`created_at`)
                 ORDER BY day_date ASC
             ");
@@ -429,6 +450,9 @@ if (!function_exists('renderSponsoredBanner')) {
     function renderSponsoredBanner(bool $isHindi = false): void
     {
         $ctx = detectAdPageContext();
+        if (isStaticAssetUrl($ctx['page_url'])) {
+            return;
+        }
         $skipScripts = ['advertise.php', 'login.php', 'register.php', 'edit-profile.php', 'dashboard.php', 'forgot-password.php', 'reset-password.php'];
         if (in_array($ctx['script'], $skipScripts, true)) {
             return;
@@ -781,6 +805,9 @@ if (!function_exists('renderDedicatedGoogleAdPlace')) {
             return;
         }
         $ctx = detectAdPageContext();
+        if (isStaticAssetUrl($ctx['page_url'])) {
+            return;
+        }
         $skipScripts = ['advertise.php', 'login.php', 'register.php', 'edit-profile.php', 'dashboard.php', 'forgot-password.php', 'reset-password.php'];
         if (in_array($ctx['script'], $skipScripts, true)) {
             return;

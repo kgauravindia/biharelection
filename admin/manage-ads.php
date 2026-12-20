@@ -1,10 +1,20 @@
 <?php
 require_once __DIR__ . '/auth_check.php';
 requireAdmin();
+require_once __DIR__ . '/../includes/ad_helper.php';
 
 $conn = getAdminDB();
 $message = '';
 $error = '';
+
+// Handle Google AdSense quick toggle
+if (isset($_GET['toggle_google_ads'])) {
+    $newState = ($_GET['toggle_google_ads'] === '1') ? '1' : '0';
+    if (saveAdSettings(['google_ads_enabled' => $newState], Database::getConnection())) {
+        header("Location: manage-ads.php?msg=" . ($newState === '1' ? 'gads_on' : 'gads_off'));
+        exit();
+    }
+}
 
 // Handle Delete
 if (isset($_GET['delete_id']) && $_GET['delete_id'] !== '' && $conn) {
@@ -37,9 +47,18 @@ if (isset($_GET['set_status']) && isset($_GET['id']) && $_GET['id'] !== '' && $c
     exit();
 }
 
-if (isset($_GET['msg']) && $_GET['msg'] === 'status_updated') {
-    $message = "Campaign status updated successfully.";
+if (isset($_GET['msg'])) {
+    if ($_GET['msg'] === 'status_updated') {
+        $message = "Campaign status updated successfully.";
+    } elseif ($_GET['msg'] === 'gads_off') {
+        $message = "Google AdSense has been disabled across the site.";
+    } elseif ($_GET['msg'] === 'gads_on') {
+        $message = "Google AdSense has been enabled across the site.";
+    }
 }
+
+$adSettings = getAdSettings(Database::getConnection());
+$isGoogleAdsOn = (($adSettings['google_ads_enabled'] ?? '0') === '1');
 
 $ads = [];
 $paymentsByAdId = [];
@@ -71,16 +90,17 @@ if ($conn) {
     $adTopPagesByAdId = [];
     $impCheck = $conn->query("SHOW TABLES LIKE 'ad_impressions'");
     if ($impCheck && $impCheck->num_rows > 0) {
+        $assetFilterSql = " WHERE `page_url` NOT REGEXP '\\\\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2?|ttf|eot|map|xml|txt|json|pdf)$' ";
         $vr = $conn->query("SELECT `ad_id`,
             SUM(CASE WHEN `event_type`='view' THEN 1 ELSE 0 END) AS total_views,
             SUM(CASE WHEN `event_type`='click' THEN 1 ELSE 0 END) AS total_clicks
-            FROM `ad_impressions` GROUP BY `ad_id`");
+            FROM `ad_impressions` {$assetFilterSql} GROUP BY `ad_id`");
         if ($vr) {
             while ($vrow = $vr->fetch_assoc()) {
                 $adViewsByAdId[(int)$vrow['ad_id']] = $vrow;
             }
         }
-        $pr2 = $conn->query("SELECT `ad_id`, `page_url`, COUNT(*) AS c FROM `ad_impressions` WHERE `event_type`='view' GROUP BY `ad_id`, `page_url` ORDER BY c DESC");
+        $pr2 = $conn->query("SELECT `ad_id`, `page_url`, COUNT(*) AS c FROM `ad_impressions` WHERE `event_type`='view' AND `page_url` NOT REGEXP '\\\\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2?|ttf|eot|map|xml|txt|json|pdf)$' GROUP BY `ad_id`, `page_url` ORDER BY c DESC");
         if ($pr2) {
             while ($prow2 = $pr2->fetch_assoc()) {
                 $aid2 = (int)$prow2['ad_id'];
@@ -121,7 +141,16 @@ if ($conn) {
                 <h1 class="h3 fw-bold mb-1" style="font-family: 'Outfit', sans-serif;">Campaigns & Advertisements</h1>
                 <p class="text-muted mb-0">Manage AC sponsorships, candidate banners, promotional packages & campaign revenue.</p>
             </div>
-            <div class="mt-3 mt-md-0 d-flex gap-2">
+            <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
+                <?php if ($isGoogleAdsOn): ?>
+                    <a href="manage-ads.php?toggle_google_ads=0" class="btn btn-outline-danger fw-semibold px-3 py-2 rounded-3 shadow-sm bg-white" onclick="return confirm('Disable Google AdSense across the site?');">
+                        <i class="fas fa-ban me-1"></i> Disable Google Ads
+                    </a>
+                <?php else: ?>
+                    <a href="manage-ads.php?toggle_google_ads=1" class="btn btn-outline-success fw-semibold px-3 py-2 rounded-3 shadow-sm bg-white">
+                        <i class="fab fa-google me-1"></i> Enable Google Ads
+                    </a>
+                <?php endif; ?>
                 <a href="edit-ad.php" class="btn btn-danger fw-semibold px-3 py-2 rounded-3 shadow-sm">
                     <i class="fas fa-plus me-1"></i> New Ad Campaign
                 </a>

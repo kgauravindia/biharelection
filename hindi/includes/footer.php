@@ -103,15 +103,20 @@ if (file_exists(__DIR__ . '/../../includes/ad_helper.php')) {
                         </li>
                     </ul>
 
-                    <!-- Desktop Ad Placement below Official Channels -->
+                    <!-- Desktop Google AdSense Placement below Official Channels -->
                     <div class="d-none d-lg-block mt-3">
-                        <?php
-                        if (function_exists('renderFooterDesktopAd')) {
-                            renderFooterDesktopAd(true);
-                        } else {
-                            renderGoogleAd('sidebar', defined('GOOGLE_AD_SLOT_SIDEBAR') ? GOOGLE_AD_SLOT_SIDEBAR : '', 'footer-desktop-ad');
-                        }
-                        ?>
+                        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1272970612043134"
+                             crossorigin="anonymous"></script>
+                        <!-- For Bihar Election -->
+                        <ins class="adsbygoogle"
+                             style="display:block"
+                             data-ad-client="ca-pub-1272970612043134"
+                             data-ad-slot="3341828567"
+                             data-ad-format="auto"
+                             data-full-width-responsive="true"></ins>
+                        <script>
+                             (adsbygoogle = window.adsbygoogle || []).push({});
+                        </script>
                     </div>
 
                     <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);">
