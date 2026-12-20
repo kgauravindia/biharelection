@@ -4,8 +4,11 @@
  */
 
 if (!function_exists('ensureAdTrackingTables')) {
-    function ensureAdTrackingTables(PDO $pdo): void
+    function ensureAdTrackingTables(?PDO $pdo): void
     {
+        if (!$pdo) {
+            return;
+        }
         static $done = false;
         if ($done) {
             return;
@@ -179,8 +182,11 @@ if (!function_exists('adMatchesPageType')) {
 }
 
 if (!function_exists('getMatchingActiveAds')) {
-    function getMatchingActiveAds(PDO $pdo, string $pageType, string $targetContext): array
+    function getMatchingActiveAds(?PDO $pdo, string $pageType, string $targetContext): array
     {
+        if (!$pdo) {
+            return [];
+        }
         try {
             ensureAdTrackingTables($pdo);
             $stmt = $pdo->query("
@@ -225,7 +231,7 @@ if (!function_exists('getMatchingActiveAds')) {
 }
 
 if (!function_exists('getMatchingActiveAd')) {
-    function getMatchingActiveAd(PDO $pdo, string $pageType, string $targetContext): ?array
+    function getMatchingActiveAd(?PDO $pdo, string $pageType, string $targetContext): ?array
     {
         $pool = getMatchingActiveAds($pdo, $pageType, $targetContext);
         if (empty($pool)) {
@@ -236,9 +242,9 @@ if (!function_exists('getMatchingActiveAd')) {
 }
 
 if (!function_exists('logAdImpression')) {
-    function logAdImpression(PDO $pdo, int $adId, array $ctx, string $eventType = 'view'): void
+    function logAdImpression(?PDO $pdo, int $adId, array $ctx, string $eventType = 'view'): void
     {
-        if ($adId <= 0) {
+        if (!$pdo || $adId <= 0) {
             return;
         }
         $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -275,7 +281,7 @@ if (!function_exists('logAdImpression')) {
 }
 
 if (!function_exists('getAdAnalytics')) {
-    function getAdAnalytics(PDO $pdo, int $adId): array
+    function getAdAnalytics(?PDO $pdo, int $adId): array
     {
         $result = [
             'total_views'  => 0,
@@ -286,7 +292,7 @@ if (!function_exists('getAdAnalytics')) {
             'daily_trend'  => [],
             'recent_logs'  => [],
         ];
-        if ($adId <= 0) {
+        if (!$pdo || $adId <= 0) {
             return $result;
         }
 

@@ -326,7 +326,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $topChartPages = array_slice($adStats['by_page'], 0, 8);
                     $pageLabels = array_map(function($r) { return $r['page_url']; }, $topChartPages);
                     $pageCounts = array_map(function($r) { return (int)$r['views']; }, $topChartPages);
-                    $dayLabels  = array_map(function($r) { return date('d M', strtotime($r['day_date'])); }, $adStats['daily_trend']);
+                    $dayLabels  = array_map(function($r) { return !empty($r['day_date']) ? date('d M', strtotime((string)$r['day_date'])) : ''; }, $adStats['daily_trend']);
                     $dayViews   = array_map(function($r) { return (int)$r['views']; }, $adStats['daily_trend']);
                     $dayClicks  = array_map(function($r) { return (int)$r['clicks']; }, $adStats['daily_trend']);
                 ?>
@@ -403,7 +403,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($pg['page_type']); ?></span></td>
                                             <td class="small text-muted"><?php echo htmlspecialchars($pg['target_context'] ?: '—'); ?></td>
                                             <td class="text-end fw-bold"><?php echo number_format((int)$pg['views']); ?></td>
-                                            <td class="text-end small text-muted"><?php echo date('d M, H:i', strtotime($pg['last_seen'])); ?></td>
+                                            <td class="text-end small text-muted"><?php echo !empty($pg['last_seen']) ? date('d M, H:i', strtotime((string)$pg['last_seen'])) : '—'; ?></td>
                                         </tr>
                                         <?php endforeach; ?>
                                     </tbody>
@@ -438,7 +438,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             </td>
                                             <td class="small text-truncate" style="max-width: 140px;" title="<?php echo htmlspecialchars($lg['page_url']); ?>"><?php echo htmlspecialchars($lg['page_url']); ?></td>
                                             <td class="small font-monospace text-muted"><?php echo htmlspecialchars($lg['viewer_ip'] ?: '—'); ?></td>
-                                            <td class="text-end small text-muted"><?php echo date('d M, H:i', strtotime($lg['created_at'])); ?></td>
+                                            <td class="text-end small text-muted"><?php echo !empty($lg['created_at']) ? date('d M, H:i', strtotime((string)$lg['created_at'])) : '—'; ?></td>
                                         </tr>
                                         <?php endforeach; ?>
                                     </tbody>

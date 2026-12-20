@@ -166,6 +166,11 @@ class Database {
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ];
             self::$pdo = new PDO($dsn, $user, $pass, $options);
+            try {
+                self::$pdo->exec("SET time_zone = '+05:30'");
+            } catch (Throwable $tzEx) {
+                // Ignore if server disallows time_zone change
+            }
             return self::$pdo;
         } catch (Throwable $e) {
             // Local fallback attempt if on local machine
