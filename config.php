@@ -80,14 +80,14 @@ if (file_exists(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
 }
 
-// Google AdSense Configuration (Default placeholders)
-if (!defined('GOOGLE_ADS_ENABLED')) define('GOOGLE_ADS_ENABLED', false);
-if (!defined('GOOGLE_ADSENSE_CLIENT')) define('GOOGLE_ADSENSE_CLIENT', getenv('GOOGLE_ADSENSE_CLIENT') ?: 'ca-pub-XXXXXXXXXXXXXXXX');
-if (!defined('GOOGLE_AD_SLOT_HEADER')) define('GOOGLE_AD_SLOT_HEADER', getenv('GOOGLE_AD_SLOT_HEADER') ?: '1001001001');
-if (!defined('GOOGLE_AD_SLOT_INFEED')) define('GOOGLE_AD_SLOT_INFEED', getenv('GOOGLE_AD_SLOT_INFEED') ?: '1002002002');
-if (!defined('GOOGLE_AD_SLOT_SIDEBAR')) define('GOOGLE_AD_SLOT_SIDEBAR', getenv('GOOGLE_AD_SLOT_SIDEBAR') ?: '1003003003');
-if (!defined('GOOGLE_AD_SLOT_TABLE')) define('GOOGLE_AD_SLOT_TABLE', getenv('GOOGLE_AD_SLOT_TABLE') ?: '1004004004');
-if (!defined('GOOGLE_AD_SLOT_FOOTER')) define('GOOGLE_AD_SLOT_FOOTER', getenv('GOOGLE_AD_SLOT_FOOTER') ?: '1005005005');
+// Google AdSense Configuration
+if (!defined('GOOGLE_ADS_ENABLED')) define('GOOGLE_ADS_ENABLED', filter_var(getenv('GOOGLE_ADS_ENABLED') !== false ? getenv('GOOGLE_ADS_ENABLED') : 'true', FILTER_VALIDATE_BOOLEAN));
+if (!defined('GOOGLE_ADSENSE_CLIENT')) define('GOOGLE_ADSENSE_CLIENT', getenv('GOOGLE_ADSENSE_CLIENT') ?: 'ca-pub-1272970612043134');
+if (!defined('GOOGLE_AD_SLOT_HEADER')) define('GOOGLE_AD_SLOT_HEADER', getenv('GOOGLE_AD_SLOT_HEADER') ?: '3341828567');
+if (!defined('GOOGLE_AD_SLOT_INFEED')) define('GOOGLE_AD_SLOT_INFEED', getenv('GOOGLE_AD_SLOT_INFEED') ?: '3341828567');
+if (!defined('GOOGLE_AD_SLOT_SIDEBAR')) define('GOOGLE_AD_SLOT_SIDEBAR', getenv('GOOGLE_AD_SLOT_SIDEBAR') ?: '3341828567');
+if (!defined('GOOGLE_AD_SLOT_TABLE')) define('GOOGLE_AD_SLOT_TABLE', getenv('GOOGLE_AD_SLOT_TABLE') ?: '3341828567');
+if (!defined('GOOGLE_AD_SLOT_FOOTER')) define('GOOGLE_AD_SLOT_FOOTER', getenv('GOOGLE_AD_SLOT_FOOTER') ?: '3341828567');
 
 // SMS Gateway & DLT Template Configuration (OfferPlant Engine)
 if (!defined('SMS_AUTH_KEY')) define('SMS_AUTH_KEY', getenv('SMS_AUTH_KEY') ?: 'b0e99bea1fa7d15e27e1c5fd8e3c868');

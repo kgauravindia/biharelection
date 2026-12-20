@@ -42,6 +42,10 @@ if (!function_exists('ensureAdTrackingTables')) {
             if ($appChk && $appChk->rowCount() === 0) {
                 $pdo->exec("ALTER TABLE `advertisements` ADD COLUMN `app_url` VARCHAR(255) DEFAULT NULL AFTER `cta_type`");
             }
+            $adCodeChk = $pdo->query("SHOW COLUMNS FROM `advertisements` LIKE 'ad_code'");
+            if ($adCodeChk && $adCodeChk->rowCount() === 0) {
+                $pdo->exec("ALTER TABLE `advertisements` ADD COLUMN `ad_code` LONGTEXT DEFAULT NULL AFTER `app_url`");
+            }
 
             $pdo->exec("CREATE TABLE IF NOT EXISTS `site_settings` (
                 `setting_key` VARCHAR(100) PRIMARY KEY,
@@ -500,6 +504,7 @@ if (!function_exists('renderSponsoredBanner')) {
                         $productType = htmlspecialchars((string)($ad['product_type'] ?? ''), ENT_QUOTES, 'UTF-8');
                         $targetEntity = htmlspecialchars((string)($ad['target_entity'] ?: 'Bihar'), ENT_QUOTES, 'UTF-8');
                         $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
+                        $adCode = trim((string)($ad['ad_code'] ?? ''));
                         $websiteUrl = trim((string)($ad['website_url'] ?? ''));
                         $ctaMeta = resolveAdCtaMeta($ad, $isHindi);
                         $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
@@ -509,7 +514,11 @@ if (!function_exists('renderSponsoredBanner')) {
                         $btnClass = $ctaMeta['btn'];
                     ?>
                     <div class="be-ad-slide <?php echo $idx === 0 ? 'is-active' : ''; ?>" data-ad-id="<?php echo $adId; ?>" data-view-url="<?php echo htmlspecialchars($viewPingUrl); ?>">
-                        <?php if ($bannerUrl !== ''): ?>
+                        <?php if ($adCode !== ''): ?>
+                            <div class="p-2 text-center bg-white">
+                                <?php echo $adCode; ?>
+                            </div>
+                        <?php elseif ($bannerUrl !== ''): ?>
                             <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
                             <div class="position-relative">
                                 <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="d-block text-decoration-none">

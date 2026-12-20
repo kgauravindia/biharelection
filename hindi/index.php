@@ -515,6 +515,11 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </section>
 
+        <!-- Google AdSense Slot (For Bihar Election) -->
+        <div class="container my-4">
+            <?php renderGoogleAd('footer_banner', GOOGLE_AD_SLOT_FOOTER, 'my-2'); ?>
+        </div>
+
     </main>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

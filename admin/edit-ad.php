@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $website_url = sanitize($_POST['website_url'] ?? '');
     $cta_type = sanitize($_POST['cta_type'] ?? 'AUTO');
     $app_url = sanitize($_POST['app_url'] ?? '');
+    $ad_code = trim((string)($_POST['ad_code'] ?? ''));
     $status = sanitize($_POST['status'] ?? 'PENDING');
     $raw_start = trim((string)($_POST['start_date'] ?? ''));
     $raw_end = trim((string)($_POST['end_date'] ?? ''));
@@ -78,9 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Client Name and Contact Phone are required.";
     } elseif ($conn) {
         if ($isEditing) {
-            $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `website_url`=?, `cta_type`=?, `app_url`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
+            $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `website_url`=?, `cta_type`=?, `app_url`=?, `ad_code`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
             if ($stmt) {
-                $stmt->bind_param("sssssdsssssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $cta_type, $app_url, $status, $start_date, $end_date, $id);
+                $stmt->bind_param("sssssdssssssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $cta_type, $app_url, $ad_code, $status, $start_date, $end_date, $id);
                 if ($stmt->execute()) {
                     $message = "Ad campaign updated successfully!";
                 } else {
@@ -88,9 +89,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            $stmt = $conn->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `cta_type`, `app_url`, `status`, `start_date`, `end_date`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            $stmt = $conn->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `cta_type`, `app_url`, `ad_code`, `status`, `start_date`, `end_date`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
             if ($stmt) {
-                $stmt->bind_param("sssssdsssssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $cta_type, $app_url, $status, $start_date, $end_date);
+                $stmt->bind_param("sssssdssssssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $cta_type, $app_url, $ad_code, $status, $start_date, $end_date);
                 if ($stmt->execute()) {
                     $id = $stmt->insert_id;
                     $isEditing = true;
@@ -106,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'product_type' => $product_type, 'client_name' => $client_name,
         'contact_phone' => $contact_phone, 'contact_email' => $contact_email,
         'target_entity' => $target_entity, 'amount' => $amount,
-        'banner_url' => $banner_url, 'website_url' => $website_url, 'cta_type' => $cta_type, 'app_url' => $app_url, 'status' => $status,
+        'banner_url' => $banner_url, 'website_url' => $website_url, 'cta_type' => $cta_type, 'app_url' => $app_url, 'ad_code' => $ad_code, 'status' => $status,
         'start_date' => $start_date, 'end_date' => $end_date
     ]);
 }
@@ -267,9 +268,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <option value="VIEW" <?php echo $curCta === 'VIEW' ? 'selected' : ''; ?>>View More / Details</option>
                                 </select>
                             </div>
-                            <div class="mb-0">
+                            <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Download App URL (Play Store / APK)</label>
                                 <input type="url" name="app_url" class="form-control form-control-sm" value="<?php echo htmlspecialchars($ad['app_url'] ?? ''); ?>" placeholder="https://play.google.com/store/apps/...">
+                            </div>
+                            <div class="mb-0">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label small fw-bold text-muted text-uppercase mb-0">Google Ad Unit / Custom Code</label>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="document.getElementById('adCodeInput').value='<ins class=&quot;adsbygoogle&quot; style=&quot;display:block&quot; data-ad-client=&quot;ca-pub-1272970612043134&quot; data-ad-slot=&quot;3341828567&quot; data-ad-format=&quot;auto&quot; data-full-width-responsive=&quot;true&quot;></ins>\n<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>';">+ Use AdSense Unit</button>
+                                </div>
+                                <textarea id="adCodeInput" name="ad_code" rows="3" class="form-control form-control-sm font-monospace" placeholder="Optional: Paste Google <ins class='adsbygoogle'>...</ins> unit code"><?php echo htmlspecialchars($ad['ad_code'] ?? ''); ?></textarea>
                             </div>
                         </div>
                     </div>
