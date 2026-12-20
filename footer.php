@@ -3,6 +3,10 @@
  * Bihar Election - Global Footer Component (Bootstrap 5.3)
  */
 require_once __DIR__ . '/config.php';
+if (file_exists(__DIR__ . '/includes/ad_helper.php')) {
+    require_once __DIR__ . '/includes/ad_helper.php';
+    renderDedicatedGoogleAdPlace();
+}
 ?>
 
     <!-- Footer with Clear Non-Government Disclaimer & Social Channels -->

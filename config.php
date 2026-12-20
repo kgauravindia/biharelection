@@ -1983,6 +1983,7 @@ function renderGoogleAd($slotType = 'leaderboard', $slotId = '', $customClass = 
     ];
 
     $cfg = $styles[$slotType] ?? $styles['leaderboard'];
+    $GLOBALS['be_google_ad_rendered_count'] = ($GLOBALS['be_google_ad_rendered_count'] ?? 0) + 1;
 
     echo '<div class="ad-slot-wrapper ' . htmlspecialchars($cfg['class']) . ' ' . htmlspecialchars($customClass) . '">';
     echo '<div class="ad-slot-inner">';

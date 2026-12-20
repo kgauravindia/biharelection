@@ -431,6 +431,10 @@ if (!function_exists('renderSponsoredBanner')) {
         try {
             $pdo = Database::getConnection();
             $ads = getMatchingActiveAds($pdo, $ctx['page_type'], $ctx['target_context']);
+            // Keep Google AdSense / ad_code units out of the 5-second rotating carousel
+            $ads = array_values(array_filter($ads, function ($item) {
+                return trim((string)($item['ad_code'] ?? '')) === '';
+            }));
             if (empty($ads)) {
                 return;
             }
@@ -692,6 +696,65 @@ if (!function_exists('renderAdSenseHeadScript')) {
         $client = trim((string)($cfg['google_adsense_client'] ?? ''));
         if ($enabled && $client !== '' && $client !== 'ca-pub-XXXXXXXXXXXXXXXX') {
             echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . htmlspecialchars($client) . '" crossorigin="anonymous"></script>' . "\n";
+        }
+    }
+}
+
+if (!function_exists('renderDedicatedGoogleAdPlace')) {
+    function renderDedicatedGoogleAdPlace(): void
+    {
+        if (!empty($GLOBALS['be_google_ad_rendered_count'])) {
+            return;
+        }
+        $ctx = detectAdPageContext();
+        $skipScripts = ['advertise.php', 'login.php', 'register.php', 'edit-profile.php', 'dashboard.php', 'forgot-password.php', 'reset-password.php'];
+        if (in_array($ctx['script'], $skipScripts, true)) {
+            return;
+        }
+        if (strpos((string)($_SERVER['PHP_SELF'] ?? ''), '/admin/') !== false) {
+            return;
+        }
+        if (!function_exists('renderGoogleAd')) {
+            return;
+        }
+
+        // Check if an active campaign has a dedicated Google Ad Unit (ad_code)
+        $customAdUnit = '';
+        try {
+            if (class_exists('Database')) {
+                $pdo = Database::getConnection();
+                if ($pdo) {
+                    ensureAdTrackingTables($pdo);
+                    $stmt = $pdo->query("
+                        SELECT `id`, `ad_code` FROM `advertisements`
+                        WHERE `status` = 'ACTIVE'
+                          AND `ad_code` IS NOT NULL AND TRIM(`ad_code`) != ''
+                          AND (`start_date` IS NULL OR `start_date` <= CURDATE())
+                          AND (`end_date` IS NULL OR `end_date` >= CURDATE())
+                        ORDER BY `id` DESC LIMIT 1
+                    ");
+                    if ($stmt && ($row = $stmt->fetch(PDO::FETCH_ASSOC))) {
+                        $customAdUnit = trim((string)$row['ad_code']);
+                        logAdImpression($pdo, (int)$row['id'], $ctx, 'view');
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Fallback to default AdSense slot
+        }
+
+        if ($customAdUnit !== '') {
+            $GLOBALS['be_google_ad_rendered_count'] = ($GLOBALS['be_google_ad_rendered_count'] ?? 0) + 1;
+            echo '<div class="container my-3 be-google-ad-place"><div class="rounded-3 border bg-white p-2 text-center shadow-xs">' . $customAdUnit . '</div></div>';
+            return;
+        }
+
+        ob_start();
+        $slot = defined('GOOGLE_AD_SLOT_FOOTER') ? GOOGLE_AD_SLOT_FOOTER : '3341828567';
+        renderGoogleAd('footer_banner', $slot, 'my-2');
+        $out = ob_get_clean();
+        if (trim($out) !== '') {
+            echo '<div class="container my-3 be-google-ad-place">' . $out . '</div>';
         }
     }
 }
