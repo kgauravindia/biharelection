@@ -45,6 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount = (float)($_POST['amount'] ?? 0);
     $banner_url = sanitize($_POST['banner_url'] ?? '');
     $website_url = sanitize($_POST['website_url'] ?? '');
+    $cta_type = sanitize($_POST['cta_type'] ?? 'AUTO');
+    $app_url = sanitize($_POST['app_url'] ?? '');
     $status = sanitize($_POST['status'] ?? 'PENDING');
     $raw_start = trim((string)($_POST['start_date'] ?? ''));
     $raw_end = trim((string)($_POST['end_date'] ?? ''));
@@ -76,9 +78,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Client Name and Contact Phone are required.";
     } elseif ($conn) {
         if ($isEditing) {
-            $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `website_url`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
+            $stmt = $conn->prepare("UPDATE `advertisements` SET `product_type`=?, `client_name`=?, `contact_phone`=?, `contact_email`=?, `target_entity`=?, `amount`=?, `banner_url`=?, `website_url`=?, `cta_type`=?, `app_url`=?, `status`=?, `start_date`=?, `end_date`=? WHERE `id`=?");
             if ($stmt) {
-                $stmt->bind_param("sssssdsssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $status, $start_date, $end_date, $id);
+                $stmt->bind_param("sssssdsssssssi", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $cta_type, $app_url, $status, $start_date, $end_date, $id);
                 if ($stmt->execute()) {
                     $message = "Ad campaign updated successfully!";
                 } else {
@@ -86,9 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            $stmt = $conn->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `status`, `start_date`, `end_date`) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
+            $stmt = $conn->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `cta_type`, `app_url`, `status`, `start_date`, `end_date`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
             if ($stmt) {
-                $stmt->bind_param("sssssdsssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $status, $start_date, $end_date);
+                $stmt->bind_param("sssssdsssssss", $product_type, $client_name, $contact_phone, $contact_email, $target_entity, $amount, $banner_url, $website_url, $cta_type, $app_url, $status, $start_date, $end_date);
                 if ($stmt->execute()) {
                     $id = $stmt->insert_id;
                     $isEditing = true;
@@ -104,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'product_type' => $product_type, 'client_name' => $client_name,
         'contact_phone' => $contact_phone, 'contact_email' => $contact_email,
         'target_entity' => $target_entity, 'amount' => $amount,
-        'banner_url' => $banner_url, 'website_url' => $website_url, 'status' => $status,
+        'banner_url' => $banner_url, 'website_url' => $website_url, 'cta_type' => $cta_type, 'app_url' => $app_url, 'status' => $status,
         'start_date' => $start_date, 'end_date' => $end_date
     ]);
 }
@@ -249,9 +251,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <label class="form-label small fw-bold text-muted text-uppercase">Or Creative URL</label>
                                 <input type="text" name="banner_url" class="form-control form-control-sm" value="<?php echo htmlspecialchars($ad['banner_url'] ?? ''); ?>">
                             </div>
-                            <div class="mb-0">
+                            <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted text-uppercase">Destination / Website URL</label>
                                 <input type="url" name="website_url" class="form-control form-control-sm" value="<?php echo htmlspecialchars($ad['website_url'] ?? ''); ?>" placeholder="https://apprise.morg.in">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Click Action (CTA Option)</label>
+                                <select name="cta_type" class="form-select form-select-sm">
+                                    <?php $curCta = strtoupper((string)($ad['cta_type'] ?? 'AUTO')); ?>
+                                    <option value="AUTO" <?php echo $curCta === 'AUTO' ? 'selected' : ''; ?>>Auto (Website / App / WhatsApp)</option>
+                                    <option value="WEBSITE" <?php echo $curCta === 'WEBSITE' ? 'selected' : ''; ?>>Website Click</option>
+                                    <option value="WHATSAPP" <?php echo $curCta === 'WHATSAPP' ? 'selected' : ''; ?>>WhatsApp Chat</option>
+                                    <option value="CALL" <?php echo $curCta === 'CALL' ? 'selected' : ''; ?>>Call Now (Phone)</option>
+                                    <option value="APP_DOWNLOAD" <?php echo $curCta === 'APP_DOWNLOAD' ? 'selected' : ''; ?>>Download App</option>
+                                </select>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label small fw-bold text-muted text-uppercase">Download App URL (Play Store / APK)</label>
+                                <input type="url" name="app_url" class="form-control form-control-sm" value="<?php echo htmlspecialchars($ad['app_url'] ?? ''); ?>" placeholder="https://play.google.com/store/apps/...">
                             </div>
                         </div>
                     </div>

@@ -46,10 +46,12 @@ $activeNav = $activeNav ?? 'home';
     <!-- Custom Theme Styling -->
     <link rel="stylesheet" href="<?php echo SITE_URL; ?>/assets/css/style.css?v=<?php echo defined('APP_VERSION') ? APP_VERSION : '3.2'; ?>">
     
-    <?php if (defined('GOOGLE_ADS_ENABLED') && GOOGLE_ADS_ENABLED && defined('GOOGLE_ADSENSE_CLIENT') && GOOGLE_ADSENSE_CLIENT !== 'ca-pub-XXXXXXXXXXXXXXXX'): ?>
-    <!-- Google AdSense Official Script -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?php echo htmlspecialchars(GOOGLE_ADSENSE_CLIENT); ?>" crossorigin="anonymous"></script>
-    <?php endif; ?>
+    <?php
+    if (file_exists(__DIR__ . '/includes/ad_helper.php')) {
+        require_once __DIR__ . '/includes/ad_helper.php';
+        renderAdSenseHeadScript();
+    }
+    ?>
     
     <!-- Global Schema.org JSON-LD Structured Data -->
     <script type="application/ld+json">

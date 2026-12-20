@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth_check.php';
 requireAdmin();
+require_once __DIR__ . '/../includes/ad_helper.php';
 
 $message = '';
 $error = '';
@@ -12,8 +13,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } else {
         $error = "Cache engine not initialized.";
     }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_google_ads') {
+    $toSave = [
+        'google_ads_enabled'         => isset($_POST['google_ads_enabled']) ? '1' : '0',
+        'google_adsense_client'      => trim((string)($_POST['google_adsense_client'] ?? 'ca-pub-XXXXXXXXXXXXXXXX')),
+        'google_ad_slot_header'      => trim((string)($_POST['google_ad_slot_header'] ?? '1001001001')),
+        'google_ad_slot_infeed'      => trim((string)($_POST['google_ad_slot_infeed'] ?? '1002002002')),
+        'google_ad_slot_sidebar'     => trim((string)($_POST['google_ad_slot_sidebar'] ?? '1003003003')),
+        'google_ad_slot_table'       => trim((string)($_POST['google_ad_slot_table'] ?? '1004004004')),
+        'google_ad_slot_footer'      => trim((string)($_POST['google_ad_slot_footer'] ?? '1005005005')),
+        'custom_google_ads_fallback' => isset($_POST['custom_google_ads_fallback']) ? '1' : '0',
+        'custom_ad_code_header'      => trim((string)($_POST['custom_ad_code_header'] ?? '')),
+        'custom_ad_code_infeed'      => trim((string)($_POST['custom_ad_code_infeed'] ?? '')),
+        'custom_ad_code_sidebar'     => trim((string)($_POST['custom_ad_code_sidebar'] ?? '')),
+        'custom_ad_code_table'       => trim((string)($_POST['custom_ad_code_table'] ?? '')),
+        'custom_ad_code_footer'      => trim((string)($_POST['custom_ad_code_footer'] ?? '')),
+    ];
+    if (saveAdSettings($toSave, Database::getConnection())) {
+        $message = "Google AdSense & Custom Ad settings saved successfully!";
+    } else {
+        $error = "Failed to save Google Ad settings.";
+    }
 }
 
+$adSettings = getAdSettings(Database::getConnection());
 $cacheStats = class_exists('DataCache') ? DataCache::stats() : ['count' => 0, 'size_kb' => 0];
 ?>
 <!DOCTYPE html>
@@ -109,40 +132,79 @@ $cacheStats = class_exists('DataCache') ? DataCache::stats() : ['count' => 0, 's
 
                 <div class="section-card mb-4">
                     <div class="section-card-header d-flex justify-content-between align-items-center">
-                        <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-ad me-2 text-warning"></i> Google AdSense Monitization Slots</h6>
-                        <span class="badge <?php echo (defined('GOOGLE_ADS_ENABLED') && GOOGLE_ADS_ENABLED) ? 'bg-success' : 'bg-secondary'; ?>">
-                            <?php echo (defined('GOOGLE_ADS_ENABLED') && GOOGLE_ADS_ENABLED) ? 'Enabled' : 'Disabled'; ?>
+                        <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-ad me-2 text-warning"></i> Google AdSense &amp; Custom Google Ad Slots</h6>
+                        <span class="badge <?php echo (($adSettings['google_ads_enabled'] ?? '0') === '1') ? 'bg-success' : 'bg-secondary'; ?>">
+                            <?php echo (($adSettings['google_ads_enabled'] ?? '0') === '1') ? 'AdSense Enabled' : 'Custom / Fallback Mode'; ?>
                         </span>
                     </div>
                     <div class="section-card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-bold text-muted text-uppercase">AdSense Publisher ID</label>
-                                <input type="text" class="form-control bg-light" value="<?php echo htmlspecialchars(defined('GOOGLE_ADSENSE_CLIENT') ? GOOGLE_ADSENSE_CLIENT : ''); ?>" readonly>
+                        <form method="POST" action="">
+                            <input type="hidden" name="action" value="save_google_ads">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch mt-1">
+                                        <input class="form-check-input" type="checkbox" id="googleAdsEnabled" name="google_ads_enabled" value="1" <?php echo (($adSettings['google_ads_enabled'] ?? '0') === '1') ? 'checked' : ''; ?>>
+                                        <label class="form-check-label fw-bold small" for="googleAdsEnabled">Enable Google AdSense</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch mt-1">
+                                        <input class="form-check-input" type="checkbox" id="customFallback" name="custom_google_ads_fallback" value="1" <?php echo (($adSettings['custom_google_ads_fallback'] ?? '1') === '1') ? 'checked' : ''; ?>>
+                                        <label class="form-check-label fw-bold small" for="customFallback">Show Active Custom Ads in Empty Ad Slots</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">AdSense Publisher ID</label>
+                                    <input type="text" name="google_adsense_client" class="form-control" value="<?php echo htmlspecialchars($adSettings['google_adsense_client'] ?? ''); ?>" placeholder="ca-pub-1234567890123456">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Header Leaderboard Slot ID</label>
+                                    <input type="text" name="google_ad_slot_header" class="form-control" value="<?php echo htmlspecialchars($adSettings['google_ad_slot_header'] ?? ''); ?>">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">In-Feed Slot ID</label>
+                                    <input type="text" name="google_ad_slot_infeed" class="form-control" value="<?php echo htmlspecialchars($adSettings['google_ad_slot_infeed'] ?? ''); ?>">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Sidebar Slot ID</label>
+                                    <input type="text" name="google_ad_slot_sidebar" class="form-control" value="<?php echo htmlspecialchars($adSettings['google_ad_slot_sidebar'] ?? ''); ?>">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Table Slot ID</label>
+                                    <input type="text" name="google_ad_slot_table" class="form-control" value="<?php echo htmlspecialchars($adSettings['google_ad_slot_table'] ?? ''); ?>">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Footer Slot ID</label>
+                                    <input type="text" name="google_ad_slot_footer" class="form-control" value="<?php echo htmlspecialchars($adSettings['google_ad_slot_footer'] ?? ''); ?>">
+                                </div>
+
+                                <div class="col-12">
+                                    <hr class="my-2">
+                                    <div class="small fw-bold text-dark mb-2"><i class="fas fa-code me-1 text-primary"></i> Custom Google Ad / HTML-JS Snippets (Optional — overrides slot when AdSense is off)</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Custom Header / Leaderboard Code</label>
+                                    <textarea name="custom_ad_code_header" rows="2" class="form-control font-monospace small" placeholder="<ins class='adsbygoogle' ...></ins> or custom HTML"><?php echo htmlspecialchars($adSettings['custom_ad_code_header'] ?? ''); ?></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Custom Sidebar Code</label>
+                                    <textarea name="custom_ad_code_sidebar" rows="2" class="form-control font-monospace small" placeholder="<ins class='adsbygoogle' ...></ins> or custom HTML"><?php echo htmlspecialchars($adSettings['custom_ad_code_sidebar'] ?? ''); ?></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Custom In-Feed / Table Code</label>
+                                    <textarea name="custom_ad_code_infeed" rows="2" class="form-control font-monospace small" placeholder="<ins class='adsbygoogle' ...></ins> or custom HTML"><?php echo htmlspecialchars($adSettings['custom_ad_code_infeed'] ?? ''); ?></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted text-uppercase">Custom Footer Banner Code</label>
+                                    <textarea name="custom_ad_code_footer" rows="2" class="form-control font-monospace small" placeholder="<ins class='adsbygoogle' ...></ins> or custom HTML"><?php echo htmlspecialchars($adSettings['custom_ad_code_footer'] ?? ''); ?></textarea>
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4 rounded-3 shadow-sm">
+                                        <i class="fas fa-save me-1"></i> Save Google &amp; Custom Ad Settings
+                                    </button>
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-bold text-muted text-uppercase">Header Leaderboard Slot</label>
-                                <input type="text" class="form-control bg-light" value="<?php echo htmlspecialchars(defined('GOOGLE_AD_SLOT_HEADER') ? GOOGLE_AD_SLOT_HEADER : ''); ?>" readonly>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-bold text-muted text-uppercase">In-Feed Native Slot</label>
-                                <input type="text" class="form-control bg-light" value="<?php echo htmlspecialchars(defined('GOOGLE_AD_SLOT_INFEED') ? GOOGLE_AD_SLOT_INFEED : ''); ?>" readonly>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-bold text-muted text-uppercase">Sidebar Rectangle Slot</label>
-                                <input type="text" class="form-control bg-light" value="<?php echo htmlspecialchars(defined('GOOGLE_AD_SLOT_SIDEBAR') ? GOOGLE_AD_SLOT_SIDEBAR : ''); ?>" readonly>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label small fw-bold text-muted text-uppercase">Footer Banner Slot</label>
-                                <input type="text" class="form-control bg-light" value="<?php echo htmlspecialchars(defined('GOOGLE_AD_SLOT_FOOTER') ? GOOGLE_AD_SLOT_FOOTER : ''); ?>" readonly>
-                            </div>
-                            <div class="col-12">
-                                <p class="small text-muted mb-0">
-                                    <i class="fas fa-info-circle me-1 text-primary"></i>
-                                    To update your live Google AdSense Publisher ID or Slot IDs, modify the <code>GOOGLE_ADSENSE_CLIENT</code> constants in <code>config.php</code>.
-                                </p>
-                            </div>
-                        </div>
+                        </form>
                     </div>
                 </div>
 

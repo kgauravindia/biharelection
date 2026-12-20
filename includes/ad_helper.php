@@ -34,6 +34,20 @@ if (!function_exists('ensureAdTrackingTables')) {
             if ($colChk && $colChk->rowCount() === 0) {
                 $pdo->exec("ALTER TABLE `advertisements` ADD COLUMN `website_url` VARCHAR(255) DEFAULT NULL AFTER `banner_url`");
             }
+            $ctaChk = $pdo->query("SHOW COLUMNS FROM `advertisements` LIKE 'cta_type'");
+            if ($ctaChk && $ctaChk->rowCount() === 0) {
+                $pdo->exec("ALTER TABLE `advertisements` ADD COLUMN `cta_type` VARCHAR(30) NOT NULL DEFAULT 'AUTO' AFTER `website_url`");
+            }
+            $appChk = $pdo->query("SHOW COLUMNS FROM `advertisements` LIKE 'app_url'");
+            if ($appChk && $appChk->rowCount() === 0) {
+                $pdo->exec("ALTER TABLE `advertisements` ADD COLUMN `app_url` VARCHAR(255) DEFAULT NULL AFTER `cta_type`");
+            }
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `site_settings` (
+                `setting_key` VARCHAR(100) PRIMARY KEY,
+                `setting_value` LONGTEXT DEFAULT NULL,
+                `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
             // Seed first advertisement for https://apprise.morg.in if not already present
             $appriseChk = $pdo->query("SELECT `id`, `banner_url` FROM `advertisements` WHERE `website_url` LIKE '%apprise.morg.in%' OR `client_name` LIKE '%APPRISE%' LIMIT 1");
@@ -298,6 +312,57 @@ if (!function_exists('getAdAnalytics')) {
     }
 }
 
+if (!function_exists('resolveAdCtaMeta')) {
+    function resolveAdCtaMeta(array $ad, bool $isHindi = false): array
+    {
+        $ctaType = strtoupper(trim((string)($ad['cta_type'] ?? 'AUTO')));
+        $websiteUrl = trim((string)($ad['website_url'] ?? ''));
+        $appUrl = trim((string)($ad['app_url'] ?? ''));
+
+        if ($ctaType === 'AUTO' || $ctaType === '') {
+            if ($appUrl !== '') {
+                $ctaType = 'APP_DOWNLOAD';
+            } elseif ($websiteUrl !== '') {
+                $ctaType = 'WEBSITE';
+            } else {
+                $ctaType = 'WHATSAPP';
+            }
+        }
+
+        switch ($ctaType) {
+            case 'CALL':
+                return [
+                    'type'  => 'CALL',
+                    'label' => $isHindi ? 'कॉल करें' : 'Call Now',
+                    'icon'  => 'bi-telephone-fill',
+                    'btn'   => 'btn-primary',
+                ];
+            case 'APP_DOWNLOAD':
+                return [
+                    'type'  => 'APP_DOWNLOAD',
+                    'label' => $isHindi ? 'ऐप डाउनलोड करें' : 'Download App',
+                    'icon'  => 'bi-google-play',
+                    'btn'   => 'btn-dark',
+                ];
+            case 'WEBSITE':
+                return [
+                    'type'  => 'WEBSITE',
+                    'label' => $isHindi ? 'वेबसाइट देखें' : 'Visit Website',
+                    'icon'  => 'bi-box-arrow-up-right',
+                    'btn'   => 'btn-primary',
+                ];
+            case 'WHATSAPP':
+            default:
+                return [
+                    'type'  => 'WHATSAPP',
+                    'label' => $isHindi ? 'व्हाट्सएप करें' : 'WhatsApp',
+                    'icon'  => 'bi-whatsapp',
+                    'btn'   => 'btn-success',
+                ];
+        }
+    }
+}
+
 if (!function_exists('renderSponsoredBanner')) {
     function renderSponsoredBanner(bool $isHindi = false): void
     {
@@ -329,12 +394,12 @@ if (!function_exists('renderSponsoredBanner')) {
             $targetEntity = htmlspecialchars((string)($ad['target_entity'] ?: 'Bihar'), ENT_QUOTES, 'UTF-8');
             $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
             $websiteUrl = trim((string)($ad['website_url'] ?? ''));
+            $ctaMeta = resolveAdCtaMeta($ad, $isHindi);
             $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
             $sponsoredLabel = $isHindi ? 'प्रायोजित विज्ञापन' : 'Sponsored';
-            $contactLabel = $websiteUrl !== ''
-                ? ($isHindi ? 'वेबसाइट देखें' : 'Visit Website')
-                : ($isHindi ? 'संपर्क करें' : 'Contact / WhatsApp');
-            $btnIcon = $websiteUrl !== '' ? 'bi-box-arrow-up-right' : 'bi-whatsapp';
+            $contactLabel = $ctaMeta['label'];
+            $btnIcon = $ctaMeta['icon'];
+            $btnClass = $ctaMeta['btn'];
             $advertiseHereUrl = $isHindi ? SITE_URL . '/hindi/advertise' : SITE_URL . '/advertise';
             $advertiseHereLabel = $isHindi ? 'यहाँ विज्ञापन दें' : 'Advertise Here';
             ?>
@@ -344,7 +409,7 @@ if (!function_exists('renderSponsoredBanner')) {
                         <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
                         <div class="position-relative">
                             <a href="<?php echo htmlspecialchars($clickUrl); ?>" target="_blank" rel="noopener sponsored" class="d-block text-decoration-none">
-                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100" style="max-height: 140px; object-fit: cover;">
+                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="height: auto; max-height: 240px; object-fit: cover; object-position: center;">
                             </a>
                             <span class="badge bg-dark bg-opacity-75 text-warning position-absolute top-0 end-0 m-2 px-2 py-1" style="font-size: 0.7rem;">
                                 <i class="bi bi-megaphone-fill me-1"></i><?php echo $sponsoredLabel; ?>
@@ -367,7 +432,7 @@ if (!function_exists('renderSponsoredBanner')) {
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <a href="<?php echo htmlspecialchars($clickUrl); ?>" target="_blank" rel="noopener sponsored" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">
+                                <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="btn btn-sm <?php echo $btnClass; ?> rounded-pill px-3 fw-bold">
                                     <i class="bi <?php echo $btnIcon; ?> me-1"></i><?php echo $contactLabel; ?>
                                 </a>
                                 <a href="<?php echo htmlspecialchars($advertiseHereUrl); ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" style="font-size: 0.75rem;">
@@ -381,6 +446,178 @@ if (!function_exists('renderSponsoredBanner')) {
             <?php
         } catch (Throwable $e) {
             // Fail silently if DB unavailable
+        }
+    }
+}
+
+if (!function_exists('getAdSettings')) {
+    function getAdSettings(?PDO $pdo = null): array
+    {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $defaults = [
+            'google_ads_enabled'        => (defined('GOOGLE_ADS_ENABLED') && GOOGLE_ADS_ENABLED) ? '1' : '0',
+            'google_adsense_client'     => defined('GOOGLE_ADSENSE_CLIENT') ? GOOGLE_ADSENSE_CLIENT : 'ca-pub-XXXXXXXXXXXXXXXX',
+            'google_ad_slot_header'     => defined('GOOGLE_AD_SLOT_HEADER') ? GOOGLE_AD_SLOT_HEADER : '1001001001',
+            'google_ad_slot_infeed'     => defined('GOOGLE_AD_SLOT_INFEED') ? GOOGLE_AD_SLOT_INFEED : '1002002002',
+            'google_ad_slot_sidebar'    => defined('GOOGLE_AD_SLOT_SIDEBAR') ? GOOGLE_AD_SLOT_SIDEBAR : '1003003003',
+            'google_ad_slot_table'      => defined('GOOGLE_AD_SLOT_TABLE') ? GOOGLE_AD_SLOT_TABLE : '1004004004',
+            'google_ad_slot_footer'     => defined('GOOGLE_AD_SLOT_FOOTER') ? GOOGLE_AD_SLOT_FOOTER : '1005005005',
+            'custom_google_ads_fallback'=> '1',
+            'custom_ad_code_header'     => '',
+            'custom_ad_code_infeed'     => '',
+            'custom_ad_code_sidebar'    => '',
+            'custom_ad_code_table'      => '',
+            'custom_ad_code_footer'     => '',
+        ];
+
+        try {
+            if ($pdo === null && class_exists('Database')) {
+                $pdo = Database::getConnection();
+            }
+            if ($pdo) {
+                ensureAdTrackingTables($pdo);
+                $stmt = $pdo->query("SELECT `setting_key`, `setting_value` FROM `site_settings` WHERE `setting_key` LIKE 'google_%' OR `setting_key` LIKE 'custom_ad_%' OR `setting_key` = 'custom_google_ads_fallback'");
+                if ($stmt) {
+                    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                        $k = (string)$row['setting_key'];
+                        if (array_key_exists($k, $defaults)) {
+                            $defaults[$k] = (string)($row['setting_value'] ?? '');
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Use defaults
+        }
+
+        $cached = $defaults;
+        return $cached;
+    }
+}
+
+if (!function_exists('saveAdSettings')) {
+    function saveAdSettings(array $values, ?PDO $pdo = null): bool
+    {
+        try {
+            if ($pdo === null && class_exists('Database')) {
+                $pdo = Database::getConnection();
+            }
+            if (!$pdo) {
+                return false;
+            }
+            ensureAdTrackingTables($pdo);
+            $stmt = $pdo->prepare("INSERT INTO `site_settings` (`setting_key`, `setting_value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)");
+            foreach ($values as $k => $v) {
+                $stmt->execute([(string)$k, (string)$v]);
+            }
+            return true;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+}
+
+if (!function_exists('renderAdSenseHeadScript')) {
+    function renderAdSenseHeadScript(): void
+    {
+        $cfg = getAdSettings();
+        $enabled = ($cfg['google_ads_enabled'] ?? '0') === '1';
+        $client = trim((string)($cfg['google_adsense_client'] ?? ''));
+        if ($enabled && $client !== '' && $client !== 'ca-pub-XXXXXXXXXXXXXXXX') {
+            echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . htmlspecialchars($client) . '" crossorigin="anonymous"></script>' . "\n";
+        }
+    }
+}
+
+if (!function_exists('renderCustomGoogleSlotAd')) {
+    function renderCustomGoogleSlotAd(string $slotType = 'leaderboard', string $customClass = ''): void
+    {
+        $cfg = getAdSettings();
+        $slotMap = [
+            'leaderboard'   => 'custom_ad_code_header',
+            'in_feed'       => 'custom_ad_code_infeed',
+            'sidebar'       => 'custom_ad_code_sidebar',
+            'table_banner'  => 'custom_ad_code_table',
+            'footer_banner' => 'custom_ad_code_footer',
+        ];
+        $codeKey = $slotMap[$slotType] ?? 'custom_ad_code_header';
+        $customCode = trim((string)($cfg[$codeKey] ?? ''));
+
+        if ($customCode !== '') {
+            echo '<div class="ad-slot-wrapper custom-google-ad-slot ' . htmlspecialchars($customClass) . '">';
+            echo $customCode;
+            echo '</div>';
+            return;
+        }
+
+        if (($cfg['custom_google_ads_fallback'] ?? '1') !== '1') {
+            return;
+        }
+
+        // Avoid duplicating the header banner in the top leaderboard slot right below navbar
+        if ($slotType === 'leaderboard') {
+            return;
+        }
+
+        if (!class_exists('Database') || !defined('SITE_URL')) {
+            return;
+        }
+
+        try {
+            $ctx = detectAdPageContext();
+            $pdo = Database::getConnection();
+            $ad = getMatchingActiveAd($pdo, $ctx['page_type'], $ctx['target_context']);
+            if (!$ad) {
+                return;
+            }
+
+            $adId = (int)$ad['id'];
+            logAdImpression($pdo, $adId, $ctx, 'view');
+
+            $clientName = htmlspecialchars((string)($ad['client_name'] ?? 'Sponsored'), ENT_QUOTES, 'UTF-8');
+            $productType = htmlspecialchars((string)($ad['product_type'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
+            $websiteUrl = trim((string)($ad['website_url'] ?? ''));
+            $isHindi = strpos((string)($_SERVER['PHP_SELF'] ?? ''), '/hindi/') !== false;
+            $ctaMeta = resolveAdCtaMeta($ad, $isHindi);
+            $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
+            $ctaLabel = $ctaMeta['label'];
+            $ctaIcon = $ctaMeta['icon'];
+            $sponsoredLabel = $isHindi ? 'प्रायोजित' : 'Sponsored';
+            ?>
+            <div class="ad-slot-wrapper custom-ad-fallback <?php echo htmlspecialchars($customClass); ?>">
+                <div class="rounded-4 border shadow-sm overflow-hidden bg-white" style="border-color: rgba(245, 158, 11, 0.35) !important;">
+                    <?php if ($bannerUrl !== '' && $slotType !== 'sidebar'): ?>
+                        <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
+                        <div class="position-relative">
+                            <a href="<?php echo htmlspecialchars($clickUrl); ?>" target="_blank" rel="noopener sponsored" class="d-block text-decoration-none">
+                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="height: auto; max-height: 220px; object-fit: cover; object-position: center;">
+                            </a>
+                            <span class="badge bg-dark bg-opacity-75 text-warning position-absolute top-0 end-0 m-2 px-2 py-1" style="font-size: 0.68rem;">
+                                <?php echo $sponsoredLabel; ?>
+                            </span>
+                        </div>
+                    <?php else: ?>
+                        <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%); color: #fff;">
+                            <div>
+                                <span class="badge bg-warning text-dark fw-bold mb-1" style="font-size: 0.65rem;"><?php echo $sponsoredLabel; ?></span>
+                                <div class="fw-bold" style="font-size: 0.95rem;"><?php echo $clientName; ?></div>
+                                <div class="text-white-50" style="font-size: 0.75rem;"><?php echo $websiteUrl !== '' ? htmlspecialchars(parse_url($websiteUrl, PHP_URL_HOST) ?: $websiteUrl) : $productType; ?></div>
+                            </div>
+                            <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold">
+                                <i class="bi <?php echo $ctaIcon; ?> me-1"></i><?php echo $ctaLabel; ?>
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php
+        } catch (Throwable $e) {
+            // Fail silently
         }
     }
 }

@@ -17,7 +17,8 @@ if ($adId <= 0) {
 
 try {
     $pdo = Database::getConnection();
-    $stmt = $pdo->prepare("SELECT `id`, `client_name`, `contact_phone`, `website_url` FROM `advertisements` WHERE `id` = ? LIMIT 1");
+    ensureAdTrackingTables($pdo);
+    $stmt = $pdo->prepare("SELECT `id`, `client_name`, `contact_phone`, `website_url`, `cta_type`, `app_url` FROM `advertisements` WHERE `id` = ? LIMIT 1");
     $stmt->execute([$adId]);
     $ad = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -28,7 +29,33 @@ try {
             'target_context' => $targetCtx,
         ], 'click');
 
+        $ctaType = strtoupper(trim((string)($ad['cta_type'] ?? 'AUTO')));
         $websiteUrl = trim((string)($ad['website_url'] ?? ''));
+        $appUrl = trim((string)($ad['app_url'] ?? ''));
+        $digits = preg_replace('/[^0-9]/', '', (string)($ad['contact_phone'] ?? ''));
+        if (strlen($digits) === 10) {
+            $digits = '91' . $digits;
+        }
+
+        if ($ctaType === 'CALL' && $digits !== '') {
+            header("Location: tel:+" . $digits);
+            exit;
+        }
+
+        if ($ctaType === 'APP_DOWNLOAD') {
+            $dest = ($appUrl !== '' && preg_match('#^https?://#i', $appUrl)) ? $appUrl : $websiteUrl;
+            if ($dest !== '' && preg_match('#^https?://#i', $dest)) {
+                header("Location: " . $dest);
+                exit;
+            }
+        }
+
+        if ($ctaType === 'WHATSAPP' && $digits !== '') {
+            $msg = urlencode("Hello " . ($ad['client_name'] ?? '') . ", I saw your sponsored listing on BiharElection.com");
+            header("Location: https://wa.me/{$digits}?text={$msg}");
+            exit;
+        }
+
         if ($websiteUrl !== '' && preg_match('#^https?://#i', $websiteUrl)) {
             header("Location: " . $websiteUrl);
             exit;

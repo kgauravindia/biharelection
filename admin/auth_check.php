@@ -22,29 +22,46 @@ function getAdminDB() {
 
     try {
         $conn = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
-        if ($conn->connect_error) {
-            // Local fallback attempt if default Laragon credentials
+    } catch (Throwable $e) {
+        $conn = null;
+    }
+
+    if (!$conn || $conn->connect_error) {
+        // Local fallback attempt if default Laragon credentials
+        try {
             $conn = @new mysqli('localhost', 'root', '', DB_NAME);
-            if ($conn->connect_error) {
-                // Try without db to create
+        } catch (Throwable $e) {
+            $conn = null;
+        }
+        if (!$conn || $conn->connect_error) {
+            try {
                 $tmp = @new mysqli('localhost', 'root', '');
-                if (!$tmp->connect_error) {
+                if ($tmp && !$tmp->connect_error) {
                     $tmp->query("CREATE DATABASE IF NOT EXISTS `" . DB_NAME . "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
                     $conn = @new mysqli('localhost', 'root', '', DB_NAME);
                 }
+            } catch (Throwable $e) {
+                $conn = null;
             }
         }
-        
-        if ($conn && !$conn->connect_error) {
+    }
+
+    if ($conn && !$conn->connect_error) {
+        try {
             $conn->set_charset(DB_CHARSET);
             $conn->query("SET time_zone = '+05:30'");
-            initAdminTables($conn);
-            return $conn;
+        } catch (Throwable $e) {
+            error_log("DB charset/timezone warning in admin: " . $e->getMessage());
         }
-    } catch (Exception $e) {
-        error_log("DB connection error in admin: " . $e->getMessage());
+        try {
+            initAdminTables($conn);
+        } catch (Throwable $e) {
+            error_log("initAdminTables warning in admin: " . $e->getMessage());
+        }
+        return $conn;
     }
-    
+
+    $conn = null;
     return null;
 }
 

@@ -1918,16 +1918,39 @@ HTML;
  * @param string $customClass Additional CSS class
  */
 function renderGoogleAd($slotType = 'leaderboard', $slotId = '', $customClass = '') {
-    // Disabled across data sections per policy - do not show ads or empty placeholder boxes
-    if (!defined('GOOGLE_ADS_ENABLED') || !GOOGLE_ADS_ENABLED) {
-        return;
+    if (file_exists(__DIR__ . '/includes/ad_helper.php')) {
+        require_once __DIR__ . '/includes/ad_helper.php';
     }
-    
-    $client = defined('GOOGLE_ADSENSE_CLIENT') ? GOOGLE_ADSENSE_CLIENT : '';
-    $isLive = (!empty($client) && $client !== 'ca-pub-XXXXXXXXXXXXXXXX');
 
-    // Never render placeholder boxes or empty "Advertisement / विज्ञापन" containers
-    if (!$isLive) {
+    $adCfg = function_exists('getAdSettings') ? getAdSettings() : [];
+    $isEnabled = !empty($adCfg)
+        ? (($adCfg['google_ads_enabled'] ?? '0') === '1')
+        : (defined('GOOGLE_ADS_ENABLED') && GOOGLE_ADS_ENABLED);
+
+    $client = !empty($adCfg['google_adsense_client'])
+        ? (string)$adCfg['google_adsense_client']
+        : (defined('GOOGLE_ADSENSE_CLIENT') ? GOOGLE_ADSENSE_CLIENT : '');
+
+    $isLive = ($isEnabled && !empty($client) && $client !== 'ca-pub-XXXXXXXXXXXXXXXX');
+
+    $slotKeyMap = [
+        'leaderboard'   => 'google_ad_slot_header',
+        'in_feed'       => 'google_ad_slot_infeed',
+        'sidebar'       => 'google_ad_slot_sidebar',
+        'table_banner'  => 'google_ad_slot_table',
+        'footer_banner' => 'google_ad_slot_footer',
+    ];
+    $cfgSlotKey = $slotKeyMap[$slotType] ?? 'google_ad_slot_header';
+    $dbSlotId = trim((string)($adCfg[$cfgSlotKey] ?? ''));
+    $resolvedSlotId = $slotId ?: ($dbSlotId !== '' ? $dbSlotId : (defined('GOOGLE_AD_SLOT_' . strtoupper($slotType)) ? constant('GOOGLE_AD_SLOT_' . strtoupper($slotType)) : ''));
+
+    $placeholderSlots = ['1001001001', '1002002002', '1003003003', '1004004004', '1005005005'];
+    $hasValidSlot = (!empty($resolvedSlotId) && !in_array($resolvedSlotId, $placeholderSlots, true));
+
+    if (!$isLive || !$hasValidSlot) {
+        if (function_exists('renderCustomGoogleSlotAd')) {
+            renderCustomGoogleSlotAd((string)$slotType, (string)$customClass);
+        }
         return;
     }
 
@@ -1960,17 +1983,13 @@ function renderGoogleAd($slotType = 'leaderboard', $slotId = '', $customClass = 
     ];
 
     $cfg = $styles[$slotType] ?? $styles['leaderboard'];
-    $slotId = $slotId ?: (defined('GOOGLE_AD_SLOT_' . strtoupper($slotType)) ? constant('GOOGLE_AD_SLOT_' . strtoupper($slotType)) : '');
-    if (empty($slotId) || $slotId === '1001001001' || $slotId === '1002002002' || $slotId === '1003003003' || $slotId === '1004004004' || $slotId === '1005005005') {
-        return;
-    }
 
     echo '<div class="ad-slot-wrapper ' . htmlspecialchars($cfg['class']) . ' ' . htmlspecialchars($customClass) . '">';
     echo '<div class="ad-slot-inner">';
     echo '<ins class="adsbygoogle"
              style="' . $cfg['style'] . '"
              data-ad-client="' . htmlspecialchars($client) . '"
-             data-ad-slot="' . htmlspecialchars($slotId) . '"
+             data-ad-slot="' . htmlspecialchars($resolvedSlotId) . '"
              data-ad-format="' . htmlspecialchars($cfg['format']) . '"
              data-full-width-responsive="true"></ins>';
     echo '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>';
