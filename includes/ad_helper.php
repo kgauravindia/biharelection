@@ -69,6 +69,27 @@ if (!function_exists('ensureAdTrackingTables')) {
                 $pdo->prepare("UPDATE `advertisements` SET `banner_url` = 'uploads/ads/apprise-erp-banner.jpg' WHERE `id` = ?")
                     ->execute([(int)$appriseRow['id']]);
             }
+
+            // Seed second advertisement for https://localneta.com (Website Click)
+            $localnetaChk = $pdo->query("SELECT `id`, `banner_url` FROM `advertisements` WHERE `website_url` LIKE '%localneta.com%' OR `client_name` LIKE '%LocalNeta%' LIMIT 1");
+            $localnetaRow = $localnetaChk ? $localnetaChk->fetch(PDO::FETCH_ASSOC) : null;
+            if (!$localnetaRow) {
+                $stmtLn = $pdo->prepare("INSERT INTO `advertisements` (`product_type`, `client_name`, `contact_phone`, `contact_email`, `target_entity`, `amount`, `banner_url`, `website_url`, `cta_type`, `status`, `start_date`, `end_date`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'WEBSITE', 'ACTIVE', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 YEAR))");
+                $stmtLn->execute([
+                    'Statewide Header / Homepage Banner (1 Month)',
+                    'LocalNeta.com — Local Leaders & Civic Network',
+                    '9431400000',
+                    'contact@localneta.com',
+                    'All Bihar (Hyperlocal Civic Portal)',
+                    15000.00,
+                    'uploads/ads/localneta-banner.jpg',
+                    'https://localneta.com'
+                ]);
+            } elseif (empty($localnetaRow['banner_url'])) {
+                $pdo->prepare("UPDATE `advertisements` SET `banner_url` = 'uploads/ads/localneta-banner.jpg', `cta_type` = 'WEBSITE' WHERE `id` = ?")
+                    ->execute([(int)$localnetaRow['id']]);
+            }
         } catch (Throwable $e) {
             // Ignore table creation errors on read-only fallback
         }
@@ -153,8 +174,8 @@ if (!function_exists('adMatchesPageType')) {
     }
 }
 
-if (!function_exists('getMatchingActiveAd')) {
-    function getMatchingActiveAd(PDO $pdo, string $pageType, string $targetContext): ?array
+if (!function_exists('getMatchingActiveAds')) {
+    function getMatchingActiveAds(PDO $pdo, string $pageType, string $targetContext): array
     {
         try {
             ensureAdTrackingTables($pdo);
@@ -166,11 +187,11 @@ if (!function_exists('getMatchingActiveAd')) {
                 ORDER BY `id` DESC
             ");
             if (!$stmt) {
-                return null;
+                return [];
             }
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if (empty($rows)) {
-                return null;
+                return [];
             }
 
             $exactMatches = [];
@@ -187,22 +208,26 @@ if (!function_exists('getMatchingActiveAd')) {
                 if ($adTargetNorm !== '' && $normTarget !== '' && $normTarget !== 'bihar statewide' &&
                     (strpos($adTargetNorm, $normTarget) !== false || strpos($normTarget, $adTargetNorm) !== false)) {
                     $exactMatches[] = $ad;
-                } elseif ($adTarget === '' || strpos($adTarget, 'all') !== false || strpos($adTarget, 'bihar') !== false || strpos($adTarget, 'statewide') !== false) {
-                    $generalMatches[] = $ad;
                 } else {
-                    // Still eligible if no exact match exists for that district/AC
                     $generalMatches[] = $ad;
                 }
             }
 
-            $pool = !empty($exactMatches) ? $exactMatches : $generalMatches;
-            if (empty($pool)) {
-                return null;
-            }
-            return $pool[array_rand($pool)];
+            return !empty($exactMatches) ? array_merge($exactMatches, $generalMatches) : $generalMatches;
         } catch (Throwable $e) {
+            return [];
+        }
+    }
+}
+
+if (!function_exists('getMatchingActiveAd')) {
+    function getMatchingActiveAd(PDO $pdo, string $pageType, string $targetContext): ?array
+    {
+        $pool = getMatchingActiveAds($pdo, $pageType, $targetContext);
+        if (empty($pool)) {
             return null;
         }
+        return $pool[array_rand($pool)];
     }
 }
 
@@ -351,6 +376,13 @@ if (!function_exists('resolveAdCtaMeta')) {
                     'icon'  => 'bi-box-arrow-up-right',
                     'btn'   => 'btn-primary',
                 ];
+            case 'VIEW':
+                return [
+                    'type'  => 'VIEW',
+                    'label' => $isHindi ? 'देखें / विवरण' : 'View More',
+                    'icon'  => 'bi-eye-fill',
+                    'btn'   => 'btn-info text-white',
+                ];
             case 'WHATSAPP':
             default:
                 return [
@@ -381,68 +413,177 @@ if (!function_exists('renderSponsoredBanner')) {
 
         try {
             $pdo = Database::getConnection();
-            $ad = getMatchingActiveAd($pdo, $ctx['page_type'], $ctx['target_context']);
-            if (!$ad) {
+            $ads = getMatchingActiveAds($pdo, $ctx['page_type'], $ctx['target_context']);
+            if (empty($ads)) {
                 return;
             }
 
-            $adId = (int)$ad['id'];
-            logAdImpression($pdo, $adId, $ctx, 'view');
+            // Log initial impression for the first displayed ad
+            logAdImpression($pdo, (int)$ads[0]['id'], $ctx, 'view');
 
-            $clientName = htmlspecialchars((string)($ad['client_name'] ?? 'Sponsored'), ENT_QUOTES, 'UTF-8');
-            $productType = htmlspecialchars((string)($ad['product_type'] ?? ''), ENT_QUOTES, 'UTF-8');
-            $targetEntity = htmlspecialchars((string)($ad['target_entity'] ?: 'Bihar'), ENT_QUOTES, 'UTF-8');
-            $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
-            $websiteUrl = trim((string)($ad['website_url'] ?? ''));
-            $ctaMeta = resolveAdCtaMeta($ad, $isHindi);
-            $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
             $sponsoredLabel = $isHindi ? 'प्रायोजित विज्ञापन' : 'Sponsored';
-            $contactLabel = $ctaMeta['label'];
-            $btnIcon = $ctaMeta['icon'];
-            $btnClass = $ctaMeta['btn'];
             $advertiseHereUrl = $isHindi ? SITE_URL . '/hindi/advertise' : SITE_URL . '/advertise';
             $advertiseHereLabel = $isHindi ? 'यहाँ विज्ञापन दें' : 'Advertise Here';
+            $carouselId = 'beAdCarousel_' . substr(md5((string)mt_rand()), 0, 6);
+            $adCount = count($ads);
             ?>
+            <style>
+                .be-sponsored-card {
+                    border: 1px solid rgba(245, 158, 11, 0.45);
+                    box-shadow: 0 6px 22px -6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+                    transition: transform 0.22s ease, box-shadow 0.22s ease;
+                }
+                .be-sponsored-card:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(245, 158, 11, 0.45);
+                }
+                .be-sponsored-pill {
+                    background: rgba(15, 23, 42, 0.78);
+                    backdrop-filter: blur(6px);
+                    -webkit-backdrop-filter: blur(6px);
+                    border: 1px solid rgba(245, 158, 11, 0.45);
+                    font-size: 0.66rem;
+                    letter-spacing: 0.03em;
+                }
+                .be-ad-slide {
+                    display: none;
+                    animation: beAdFadeIn 0.45s ease;
+                }
+                .be-ad-slide.is-active {
+                    display: block;
+                }
+                @keyframes beAdFadeIn {
+                    from { opacity: 0.35; }
+                    to { opacity: 1; }
+                }
+                .be-ad-dots {
+                    display: flex;
+                    gap: 5px;
+                    align-items: center;
+                    background: rgba(15, 23, 42, 0.65);
+                    padding: 3px 7px;
+                    border-radius: 999px;
+                }
+                .be-ad-dot {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 50%;
+                    background: rgba(255, 255, 255, 0.45);
+                    border: 0;
+                    padding: 0;
+                    cursor: pointer;
+                    transition: background 0.2s, transform 0.2s;
+                }
+                .be-ad-dot.is-active {
+                    background: #f59e0b;
+                    transform: scale(1.25);
+                }
+            </style>
             <div class="container my-2">
-                <div class="rounded-4 border shadow-sm overflow-hidden bg-white" style="border-color: rgba(245, 158, 11, 0.35) !important;">
-                    <?php if ($bannerUrl !== ''): ?>
-                        <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
-                        <div class="position-relative">
-                            <a href="<?php echo htmlspecialchars($clickUrl); ?>" target="_blank" rel="noopener sponsored" class="d-block text-decoration-none">
-                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="height: auto; max-height: 240px; object-fit: cover; object-position: center;">
-                            </a>
-                            <span class="badge bg-dark bg-opacity-75 text-warning position-absolute top-0 end-0 m-2 px-2 py-1" style="font-size: 0.7rem;">
-                                <i class="bi bi-megaphone-fill me-1"></i><?php echo $sponsoredLabel; ?>
-                            </span>
-                        </div>
-                    <?php else: ?>
-                        <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: linear-gradient(90deg, #fffbeb 0%, #ffffff 55%, #f8fafc 100%);">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="badge bg-warning text-dark fw-bold px-2.5 py-1 rounded-pill" style="font-size: 0.72rem;">
-                                    <i class="bi bi-megaphone-fill me-1"></i><?php echo $sponsoredLabel; ?>
-                                </span>
-                                <div>
-                                    <div class="fw-bold text-dark" style="font-size: 0.98rem;">
-                                        <?php echo $clientName; ?>
-                                        <span class="badge bg-primary bg-opacity-10 text-primary ms-1 fw-semibold" style="font-size: 0.72rem;"><?php echo $targetEntity; ?></span>
-                                    </div>
-                                    <div class="text-muted" style="font-size: 0.78rem;">
-                                        <?php echo $websiteUrl !== '' ? htmlspecialchars(parse_url($websiteUrl, PHP_URL_HOST) ?: $websiteUrl) . ' &bull; ' : ''; ?><?php echo $productType; ?>
+                <div id="<?php echo $carouselId; ?>" class="rounded-4 overflow-hidden bg-white be-sponsored-card position-relative">
+                    <?php foreach ($ads as $idx => $ad):
+                        $adId = (int)$ad['id'];
+                        $clientName = htmlspecialchars((string)($ad['client_name'] ?? 'Sponsored'), ENT_QUOTES, 'UTF-8');
+                        $productType = htmlspecialchars((string)($ad['product_type'] ?? ''), ENT_QUOTES, 'UTF-8');
+                        $targetEntity = htmlspecialchars((string)($ad['target_entity'] ?: 'Bihar'), ENT_QUOTES, 'UTF-8');
+                        $bannerUrl = trim((string)($ad['banner_url'] ?? ''));
+                        $websiteUrl = trim((string)($ad['website_url'] ?? ''));
+                        $ctaMeta = resolveAdCtaMeta($ad, $isHindi);
+                        $clickUrl = SITE_URL . '/api/ad-click.php?id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
+                        $viewPingUrl = SITE_URL . '/api/ad-click.php?event=view&id=' . $adId . '&page=' . urlencode($ctx['page_url']) . '&type=' . urlencode($ctx['page_type']) . '&ctx=' . urlencode($ctx['target_context']);
+                        $contactLabel = $ctaMeta['label'];
+                        $btnIcon = $ctaMeta['icon'];
+                        $btnClass = $ctaMeta['btn'];
+                    ?>
+                    <div class="be-ad-slide <?php echo $idx === 0 ? 'is-active' : ''; ?>" data-ad-id="<?php echo $adId; ?>" data-view-url="<?php echo htmlspecialchars($viewPingUrl); ?>">
+                        <?php if ($bannerUrl !== ''): ?>
+                            <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
+                            <div class="position-relative">
+                                <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="d-block text-decoration-none">
+                                    <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="height: auto; max-height: 115px; object-fit: cover; object-position: center;">
+                                </a>
+                            </div>
+                        <?php else: ?>
+                            <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: linear-gradient(90deg, #fffbeb 0%, #ffffff 55%, #f8fafc 100%);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="badge bg-warning text-dark fw-bold px-2.5 py-1 rounded-pill" style="font-size: 0.72rem;">
+                                        <i class="bi bi-megaphone-fill me-1"></i><?php echo $sponsoredLabel; ?>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold text-dark" style="font-size: 0.98rem;">
+                                            <?php echo $clientName; ?>
+                                            <span class="badge bg-primary bg-opacity-10 text-primary ms-1 fw-semibold" style="font-size: 0.72rem;"><?php echo $targetEntity; ?></span>
+                                        </div>
+                                        <div class="text-muted" style="font-size: 0.78rem;">
+                                            <?php echo $websiteUrl !== '' ? htmlspecialchars(parse_url($websiteUrl, PHP_URL_HOST) ?: $websiteUrl) . ' &bull; ' : ''; ?><?php echo $productType; ?>
+                                        </div>
                                     </div>
                                 </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="btn btn-sm <?php echo $btnClass; ?> rounded-pill px-3 fw-bold">
+                                        <i class="bi <?php echo $btnIcon; ?> me-1"></i><?php echo $contactLabel; ?>
+                                    </a>
+                                    <a href="<?php echo htmlspecialchars($advertiseHereUrl); ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" style="font-size: 0.75rem;">
+                                        <?php echo $advertiseHereLabel; ?>
+                                    </a>
+                                </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <a href="<?php echo htmlspecialchars($clickUrl); ?>" <?php echo $ctaMeta['type'] === 'CALL' ? '' : 'target="_blank"'; ?> rel="noopener sponsored" class="btn btn-sm <?php echo $btnClass; ?> rounded-pill px-3 fw-bold">
-                                    <i class="bi <?php echo $btnIcon; ?> me-1"></i><?php echo $contactLabel; ?>
-                                </a>
-                                <a href="<?php echo htmlspecialchars($advertiseHereUrl); ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" style="font-size: 0.75rem;">
-                                    <?php echo $advertiseHereLabel; ?>
-                                </a>
-                            </div>
-                        </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+
+                    <span class="badge text-warning position-absolute top-0 end-0 m-2 px-2 py-1 rounded-pill be-sponsored-pill">
+                        <i class="bi bi-stars me-1"></i><?php echo $sponsoredLabel; ?>
+                    </span>
+                    <a href="<?php echo htmlspecialchars($advertiseHereUrl); ?>" class="badge text-white-50 text-decoration-none position-absolute bottom-0 end-0 m-2 px-2 py-1 rounded-pill d-none d-sm-inline-block be-sponsored-pill" style="font-size: 0.62rem;">
+                        <?php echo $advertiseHereLabel; ?> &rarr;
+                    </a>
+
+                    <?php if ($adCount > 1): ?>
+                    <div class="be-ad-dots position-absolute bottom-0 start-0 m-2">
+                        <?php for ($i = 0; $i < $adCount; $i++): ?>
+                            <button type="button" class="be-ad-dot <?php echo $i === 0 ? 'is-active' : ''; ?>" data-idx="<?php echo $i; ?>" aria-label="Show ad <?php echo $i + 1; ?>"></button>
+                        <?php endfor; ?>
+                    </div>
                     <?php endif; ?>
                 </div>
             </div>
+            <?php if ($adCount > 1): ?>
+            <script>
+            (function() {
+                var box = document.getElementById('<?php echo $carouselId; ?>');
+                if (!box) return;
+                var slides = box.querySelectorAll('.be-ad-slide');
+                var dots = box.querySelectorAll('.be-ad-dot');
+                if (slides.length < 2) return;
+                var cur = 0, paused = false, seen = {};
+                if (slides[0]) seen[slides[0].getAttribute('data-ad-id')] = true;
+
+                function showSlide(nextIdx) {
+                    slides[cur].classList.remove('is-active');
+                    if (dots[cur]) dots[cur].classList.remove('is-active');
+                    cur = (nextIdx + slides.length) % slides.length;
+                    slides[cur].classList.add('is-active');
+                    if (dots[cur]) dots[cur].classList.add('is-active');
+                    var adId = slides[cur].getAttribute('data-ad-id');
+                    var viewUrl = slides[cur].getAttribute('data-view-url');
+                    if (adId && viewUrl && !seen[adId] && window.fetch) {
+                        seen[adId] = true;
+                        fetch(viewUrl, { method: 'GET', keepalive: true }).catch(function(){});
+                    }
+                }
+
+                dots.forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        showSlide(parseInt(btn.getAttribute('data-idx') || '0', 10));
+                    });
+                });
+                box.addEventListener('mouseenter', function() { paused = true; });
+                box.addEventListener('mouseleave', function() { paused = false; });
+                setInterval(function() { if (!paused) showSlide(cur + 1); }, 5000);
+            })();
+            </script>
+            <?php endif; ?>
             <?php
         } catch (Throwable $e) {
             // Fail silently if DB unavailable
@@ -595,7 +736,7 @@ if (!function_exists('renderCustomGoogleSlotAd')) {
                         <?php $imgSrc = (strpos($bannerUrl, 'http') === 0) ? $bannerUrl : SITE_URL . '/' . ltrim($bannerUrl, '/'); ?>
                         <div class="position-relative">
                             <a href="<?php echo htmlspecialchars($clickUrl); ?>" target="_blank" rel="noopener sponsored" class="d-block text-decoration-none">
-                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="height: auto; max-height: 220px; object-fit: cover; object-position: center;">
+                                <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo $clientName; ?>" class="w-100 d-block" style="height: auto; max-height: 110px; object-fit: cover; object-position: center;">
                             </a>
                             <span class="badge bg-dark bg-opacity-75 text-warning position-absolute top-0 end-0 m-2 px-2 py-1" style="font-size: 0.68rem;">
                                 <?php echo $sponsoredLabel; ?>

@@ -264,6 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <option value="WHATSAPP" <?php echo $curCta === 'WHATSAPP' ? 'selected' : ''; ?>>WhatsApp Chat</option>
                                     <option value="CALL" <?php echo $curCta === 'CALL' ? 'selected' : ''; ?>>Call Now (Phone)</option>
                                     <option value="APP_DOWNLOAD" <?php echo $curCta === 'APP_DOWNLOAD' ? 'selected' : ''; ?>>Download App</option>
+                                    <option value="VIEW" <?php echo $curCta === 'VIEW' ? 'selected' : ''; ?>>View More / Details</option>
                                 </select>
                             </div>
                             <div class="mb-0">
@@ -302,7 +303,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             require_once __DIR__ . '/../includes/ad_helper.php';
             $adStats = getAdAnalytics(Database::getConnection(), $id);
         ?>
-        <div class="section-card mt-4">
+        <div class="section-card mt-4" id="ad-analytics">
             <div class="section-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-chart-line me-2 text-success"></i> Ad Performance: Where &amp; How Many Times Seen</h6>
                 <div class="d-flex gap-2">

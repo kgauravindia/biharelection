@@ -6,12 +6,31 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ad_helper.php';
 
 $adId = (int)($_GET['id'] ?? 0);
+$event = strtolower(trim((string)($_GET['event'] ?? 'click')));
 $pageUrl = substr(trim((string)($_GET['page'] ?? '/')), 0, 255);
 $pageType = substr(trim((string)($_GET['type'] ?? 'general')), 0, 60);
 $targetCtx = substr(trim((string)($_GET['ctx'] ?? '')), 0, 150);
 
 if ($adId <= 0) {
+    if ($event === 'view') {
+        http_response_code(204);
+        exit;
+    }
     header('Location: ' . SITE_URL . '/advertise');
+    exit;
+}
+
+if ($event === 'view') {
+    try {
+        $pdo = Database::getConnection();
+        logAdImpression($pdo, $adId, [
+            'page_url'       => $pageUrl,
+            'page_type'      => $pageType,
+            'target_context' => $targetCtx,
+        ], 'view');
+    } catch (Throwable $e) {
+    }
+    http_response_code(204);
     exit;
 }
 

@@ -263,6 +263,9 @@ if ($conn) {
                                                     <i class="fas fa-pause me-1"></i> Pause
                                                 </a>
                                             <?php endif; ?>
+                                            <a href="edit-ad.php?id=<?php echo (int)$ad['id']; ?>#ad-analytics" class="btn btn-sm btn-light border text-info" title="View Analytics &amp; Preview">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
                                             <a href="https://wa.me/91<?php echo preg_replace('/[^0-9]/', '', $ad['contact_phone']); ?>" target="_blank" class="btn btn-sm btn-light border text-success" title="WhatsApp Client">
                                                 <i class="fab fa-whatsapp"></i>
                                             </a>
