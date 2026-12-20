@@ -384,7 +384,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </script>
                 <?php endif; ?>
                 <div class="row g-4">
-                    <div class="col-lg-7">
+                    <div class="col-12">
                         <h6 class="small fw-bold text-uppercase text-muted mb-2">Pages Where This Ad Was Shown</h6>
                         <?php if (!empty($adStats['by_page'])): ?>
                             <div class="table-responsive">
@@ -395,7 +395,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             <th>Section</th>
                                             <th>Target / District</th>
                                             <th class="text-end">Views</th>
-                                            <th class="text-end">Last Seen</th>
+                                            <th class="text-end text-nowrap">Last Seen</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -405,7 +405,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($pg['page_type']); ?></span></td>
                                             <td class="small text-muted"><?php echo htmlspecialchars($pg['target_context'] ?: '—'); ?></td>
                                             <td class="text-end fw-bold"><?php echo number_format((int)$pg['views']); ?></td>
-                                            <td class="text-end small text-muted"><?php echo !empty($pg['last_seen']) ? date('d M, H:i', strtotime((string)$pg['last_seen'])) : '—'; ?></td>
+                                            <td class="text-end small text-muted text-nowrap"><?php echo !empty($pg['last_seen']) ? date('d M, H:i', strtotime((string)$pg['last_seen'])) : '—'; ?></td>
                                         </tr>
                                         <?php endforeach; ?>
                                     </tbody>
@@ -415,7 +415,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <p class="text-muted small mb-0">No impressions recorded yet. Once this ad is <strong>ACTIVE</strong> and within its validity dates, every page view is logged here.</p>
                         <?php endif; ?>
                     </div>
-                    <div class="col-lg-5">
+                    <div class="col-12">
                         <h6 class="small fw-bold text-uppercase text-muted mb-2">Recent Impressions &amp; Clicks</h6>
                         <?php if (!empty($adStats['recent_logs'])): ?>
                             <div class="table-responsive">
@@ -425,7 +425,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             <th>Type</th>
                                             <th>Page</th>
                                             <th>Viewer IP</th>
-                                            <th class="text-end">Time</th>
+                                            <th class="text-end text-nowrap">Time</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -438,9 +438,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                                     <span class="badge bg-primary bg-opacity-75">VIEW</span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td class="small text-truncate" style="max-width: 140px;" title="<?php echo htmlspecialchars($lg['page_url']); ?>"><?php echo htmlspecialchars($lg['page_url']); ?></td>
-                                            <td class="small font-monospace text-muted"><?php echo htmlspecialchars($lg['viewer_ip'] ?: '—'); ?></td>
-                                            <td class="text-end small text-muted"><?php echo !empty($lg['created_at']) ? date('d M, H:i', strtotime((string)$lg['created_at'])) : '—'; ?></td>
+                                            <td class="small text-truncate" style="max-width: 260px;" title="<?php echo htmlspecialchars($lg['page_url']); ?>"><code class="small"><?php echo htmlspecialchars($lg['page_url']); ?></code></td>
+                                            <td class="small font-monospace text-muted text-break"><?php echo htmlspecialchars($lg['viewer_ip'] ?: '—'); ?></td>
+                                            <td class="text-end small text-muted text-nowrap"><?php echo !empty($lg['created_at']) ? date('d M, H:i', strtotime((string)$lg['created_at'])) : '—'; ?></td>
                                         </tr>
                                         <?php endforeach; ?>
                                     </tbody>
