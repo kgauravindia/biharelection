@@ -279,6 +279,7 @@ if (!function_exists('getAdAnalytics')) {
             'unique_ips'   => 0,
             'total_clicks' => 0,
             'by_page'      => [],
+            'daily_trend'  => [],
             'recent_logs'  => [],
         ];
         if ($adId <= 0) {
@@ -329,6 +330,18 @@ if (!function_exists('getAdAnalytics')) {
             ");
             $stmtRecent->execute([$adId]);
             $result['recent_logs'] = $stmtRecent->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            $stmtDaily = $pdo->prepare("
+                SELECT DATE(`created_at`) AS day_date,
+                       SUM(CASE WHEN `event_type` = 'view' THEN 1 ELSE 0 END) AS views,
+                       SUM(CASE WHEN `event_type` = 'click' THEN 1 ELSE 0 END) AS clicks
+                FROM `ad_impressions`
+                WHERE `ad_id` = ? AND `created_at` >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
+                GROUP BY DATE(`created_at`)
+                ORDER BY day_date ASC
+            ");
+            $stmtDaily->execute([$adId]);
+            $result['daily_trend'] = $stmtDaily->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (Throwable $e) {
             // Return defaults
         }

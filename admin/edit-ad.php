@@ -314,6 +314,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
             <div class="section-card-body">
+                <?php if (!empty($adStats['by_page']) || !empty($adStats['daily_trend'])):
+                    $topChartPages = array_slice($adStats['by_page'], 0, 8);
+                    $pageLabels = array_map(function($r) { return $r['page_url']; }, $topChartPages);
+                    $pageCounts = array_map(function($r) { return (int)$r['views']; }, $topChartPages);
+                    $dayLabels  = array_map(function($r) { return date('d M', strtotime($r['day_date'])); }, $adStats['daily_trend']);
+                    $dayViews   = array_map(function($r) { return (int)$r['views']; }, $adStats['daily_trend']);
+                    $dayClicks  = array_map(function($r) { return (int)$r['clicks']; }, $adStats['daily_trend']);
+                ?>
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="p-3 border rounded-3 bg-light bg-opacity-50 h-100">
+                            <h6 class="small fw-bold text-uppercase text-muted mb-2">Daily Views &amp; Clicks (Last 14 Days)</h6>
+                            <canvas id="adDailyChart" height="150"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="p-3 border rounded-3 bg-light bg-opacity-50 h-100">
+                            <h6 class="small fw-bold text-uppercase text-muted mb-2">Top Pages Where Ad Was Seen</h6>
+                            <canvas id="adPagesChart" height="150"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                <script>
+                (function() {
+                    if (typeof Chart === 'undefined') return;
+                    var dCtx = document.getElementById('adDailyChart');
+                    if (dCtx) {
+                        new Chart(dCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: <?php echo json_encode($dayLabels); ?>,
+                                datasets: [
+                                    { label: 'Views', data: <?php echo json_encode($dayViews); ?>, backgroundColor: 'rgba(13, 110, 253, 0.75)', borderRadius: 4 },
+                                    { label: 'Clicks', data: <?php echo json_encode($dayClicks); ?>, backgroundColor: 'rgba(25, 135, 84, 0.85)', borderRadius: 4 }
+                                ]
+                            },
+                            options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+                        });
+                    }
+                    var pCtx = document.getElementById('adPagesChart');
+                    if (pCtx) {
+                        new Chart(pCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: <?php echo json_encode($pageLabels); ?>,
+                                datasets: [{
+                                    label: 'Views',
+                                    data: <?php echo json_encode($pageCounts); ?>,
+                                    backgroundColor: 'rgba(245, 158, 11, 0.82)',
+                                    borderRadius: 4
+                                }]
+                            },
+                            options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+                        });
+                    }
+                })();
+                </script>
+                <?php endif; ?>
                 <div class="row g-4">
                     <div class="col-lg-7">
                         <h6 class="small fw-bold text-uppercase text-muted mb-2">Pages Where This Ad Was Shown</h6>
